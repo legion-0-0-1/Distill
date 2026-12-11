@@ -19,8 +19,9 @@ npm run build     # type-check, then build the static site into dist/
 ```
 
 > This PC's Windows app-control policy blocks Astro's native compiler binary, so the project also
-> installs `@astrojs/compiler-binding-wasm32-wasi`, the WebAssembly build of the same compiler.
-> On other machines it is unused.
+> lists `@astrojs/compiler-binding-wasm32-wasi` (the WebAssembly build of the same compiler) as an
+> optional dependency. npm skips it on normal machines and build servers. On this PC, install with
+> `npm install --force` so it is included.
 
 ## Deploy for free
 

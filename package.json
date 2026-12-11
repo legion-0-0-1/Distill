@@ -12,7 +12,6 @@
     "typecheck": "astro check"
   },
   "devDependencies": {
-    "@astrojs/compiler-binding-wasm32-wasi": "^0.6.0",
     "@types/node": "^26.6.12",
     "vitest": "^5.1.2"
   },
@@ -47,5 +46,8 @@
     "ts-fsrs": "^6.0.1",
     "typescript": "^6.0.3",
     "zustand": "^5.1.0"
+  },
+  "optionalDependencies": {
+    "@astrojs/compiler-binding-wasm32-wasi": "^0.6.0"
   }
 }
