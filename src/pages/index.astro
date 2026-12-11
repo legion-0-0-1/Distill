@@ -1,0 +1,282 @@
+---
+import Base from '../layouts/Base.astro';
+
+const exportsList = [
+  ['Interactive mind map', '.html', 'Any browser, offline'],
+  ['Project file', '.distill', 'Distill, on any computer'],
+  ['Spreadsheet database', '.xlsx / .csv', 'Excel, Google Sheets, Numbers'],
+  ['Google Sheets sync', 'live sheet', 'Your own Google Drive'],
+  ['Flashcards', '.txt', 'Anki'],
+  ['Notes', '.md / vault', 'Obsidian, Notion, any editor'],
+  ['Outline', '.opml', 'XMind, MindNode'],
+  ['Map image', '.png / .svg', 'Slides, print'],
+  ['Text chunks and Q&A pairs', '.jsonl', 'Your own AI or chatbot'],
+  ['Knowledge graph', '.csv triples', 'Graph databases'],
+];
+
+const faqs = [
+  [
+    'Does it use AI?',
+    'No. Distill reads the layout of your PDF and the wording of each sentence with fixed rules, the way a careful reader would: “X is defined as…”, “X refers to…”, “types of X include…”. Every definition and key point is a sentence quoted from your own material, with its page number, so nothing is invented.',
+  ],
+  [
+    'Are my books uploaded anywhere?',
+    'No. The PDFs are read inside your browser and stored in your browser. The only time anything leaves your computer is if you choose to sync to your own Google Sheet.',
+  ],
+  [
+    'Does it work with scanned PDFs?',
+    'Yes, with “Read scanned pages” turned on. It recognises the text on each page first (this is slower and downloads about 10 MB of reading data once). Clean, digital PDFs give the best results.',
+  ],
+  [
+    'What kind of material works best?',
+    'Textbooks, lecture notes and revision guides that define their terms and use headings. Distill finds more in a book that says “Osmosis is a type of diffusion…” than in loose bullet points.',
+  ],
+  [
+    'Can I fix something it got wrong?',
+    'Yes. Rename or hide any concept, remove a link, add your own, and star the ones that matter. Your edits are kept when you add more PDFs.',
+  ],
+  ['What does it cost?', 'Nothing. There is no account and no subscription.'],
+];
+---
+
+<Base title="Distill: turn your textbooks into a connected mind map">
+  <div class="min-h-dvh bg-paper">
+    <header class="mx-auto flex max-w-6xl items-center gap-3 px-6 py-5">
+      <a href="/" class="flex items-center gap-2" aria-label="Distill home">
+        <svg viewBox="0 0 32 32" class="h-7 w-7" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="var(--ink)"></rect>
+          <path d="M6.5 20.5 25.5 11.5" stroke="var(--marker)" stroke-width="7" stroke-linecap="round"></path>
+          <path d="M10 10.5 21.5 13.5M10 10.5 15.5 22M21.5 13.5 15.5 22" stroke="var(--sheet)" stroke-width="1.6" stroke-linecap="round"></path>
+          <circle cx="10" cy="10.5" r="3" fill="var(--sheet)"></circle>
+          <circle cx="21.5" cy="13.5" r="2.4" fill="var(--sheet)"></circle>
+          <circle cx="15.5" cy="22" r="2.4" fill="var(--sheet)"></circle>
+        </svg>
+        <span class="text-lg font-bold tracking-tight text-ink">Distill</span>
+      </a>
+      <nav class="ml-auto flex items-center gap-1 text-sm" aria-label="Main">
+        <a href="#how" class="hidden rounded-md px-3 py-2 text-graphite hover:text-ink sm:block">How it works</a>
+        <a href="#faq" class="hidden rounded-md px-3 py-2 text-graphite hover:text-ink sm:block">Questions</a>
+        <a href="/app" class="ml-2 rounded-md bg-ink px-4 py-2 font-semibold text-sheet hover:bg-ink-soft">Open Distill</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Hero: a page of a textbook being read, and the map it becomes. -->
+      <section class="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-10 lg:grid-cols-[1fr_1.05fr] lg:pt-16">
+        <div>
+          <h1 class="max-w-[14ch] text-[clamp(2.5rem,5.2vw,4.1rem)] font-bold leading-[1.04] tracking-[-0.025em] text-ink">
+            Every definition in your books, mapped.
+          </h1>
+          <p class="mt-6 max-w-[46ch] text-lg leading-relaxed text-graphite">
+            Drop in your textbooks and notes. Distill finds each definition, links the ideas across all of them, and cites the page for every line. It runs on your computer and uses no AI, so nothing is made up.
+          </p>
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href="/app" class="rounded-lg bg-ink px-5 py-3 font-semibold text-sheet hover:bg-ink-soft">Open Distill</a>
+            <a href="/app?sample=1" class="rounded-lg border border-rule-strong bg-sheet px-5 py-3 font-semibold text-ink hover:border-ink">See the sample chapter</a>
+          </div>
+          <p class="mt-5 text-sm text-pencil">Free. No account. Your PDFs never leave this computer.</p>
+        </div>
+
+        <figure class="specimen relative" aria-label="A textbook paragraph with its definitions highlighted, and the mind map Distill builds from it">
+          <div class="page rounded-md border border-rule bg-sheet px-8 pb-8 pt-7 shadow-pop sm:px-10">
+            <p class="text-xs font-semibold text-pencil">2.2 Respiration</p>
+            <div class="book mt-3 space-y-3 text-[15.5px] leading-[1.75] text-ink-soft">
+              <p><span class="hl hl-1">Respiration</span> is defined as the chemical process that releases energy from glucose in every living cell. <span class="hl hl-2">Aerobic respiration</span> requires oxygen and produces carbon dioxide and water.</p>
+              <p>Unlike aerobic respiration, <span class="hl hl-3">anaerobic respiration</span> does not need oxygen. In muscles it produces <span class="hl hl-4">lactic acid</span>, which leads to an oxygen debt after exercise.</p>
+              <p class="text-pencil">Both release energy, but aerobic respiration releases far more from each molecule of glucose.</p>
+            </div>
+            <p class="mt-24 text-xs text-pencil">p. 3</p>
+          </div>
+
+          <div class="map absolute -bottom-16 -right-2 w-[min(330px,82%)] rounded-lg border border-rule bg-sheet p-4 shadow-pop sm:-right-6" aria-hidden="true">
+            <svg viewBox="0 0 300 150" class="block w-full">
+              <g fill="none" stroke-width="1.6" stroke-linecap="round">
+                <path class="edge e1" d="M96 75 C122 75 122 32 146 32" stroke="var(--rel-is_a)"></path>
+                <path class="edge e2" d="M96 75 C122 75 122 118 146 118" stroke="var(--rel-is_a)"></path>
+                <path class="edge e3" d="M232 118 C246 118 246 75 258 75" stroke="var(--rel-causes)"></path>
+                <path class="edge e4" d="M215 32 C236 32 236 18 252 18" stroke="var(--rel-needs)" stroke-dasharray="3 4"></path>
+              </g>
+              <g class="node n1"><rect x="4" y="60" width="92" height="30" rx="6" fill="var(--ink)"></rect><text x="50" y="79" text-anchor="middle" fill="var(--sheet)" font-size="11.5" font-weight="700">Respiration</text></g>
+              <g class="node n2"><rect x="146" y="18" width="69" height="28" rx="6" fill="var(--sheet)" stroke="var(--rule-strong)"></rect><circle cx="156" cy="32" r="3" fill="var(--topic-1)"></circle><text x="163" y="36" fill="var(--ink)" font-size="10.5" font-weight="600">Aerobic</text></g>
+              <g class="node n3"><rect x="146" y="104" width="86" height="28" rx="6" fill="var(--sheet)" stroke="var(--rule-strong)"></rect><circle cx="156" cy="118" r="3" fill="var(--topic-1)"></circle><text x="163" y="122" fill="var(--ink)" font-size="10.5" font-weight="600">Anaerobic</text></g>
+              <g class="node n4"><rect x="252" y="6" width="44" height="24" rx="6" fill="var(--sheet)" stroke="var(--rule-strong)"></rect><text x="274" y="22" text-anchor="middle" fill="var(--ink)" font-size="10" font-weight="600">Oxygen</text></g>
+              <g class="node n5"><rect x="258" y="62" width="40" height="26" rx="6" fill="var(--sheet)" stroke="var(--rule-strong)"></rect><text x="278" y="79" text-anchor="middle" fill="var(--ink)" font-size="9.5" font-weight="600">Lactic</text></g>
+              <g class="lbl" font-size="8.5" fill="var(--graphite)"><text x="104" y="46">type of</text><text x="104" y="112">type of</text><text x="232" y="96">leads to</text></g>
+            </svg>
+          </div>
+        </figure>
+      </section>
+
+      <!-- What you get, shown with real output from the sample chapter. -->
+      <section class="border-y border-rule bg-sheet">
+        <div class="mx-auto max-w-6xl px-6 py-20">
+          <h2 class="max-w-[24ch] text-3xl font-bold tracking-tight text-ink">One map of the whole subject, not one per chapter.</h2>
+          <p class="mt-4 max-w-[62ch] text-graphite">
+            Add a textbook, your lecture notes and a revision guide. When the same idea appears in all three, it becomes one concept with every definition and every page it appears on.
+          </p>
+
+          <dl class="mt-14 grid gap-x-16 gap-y-14 md:grid-cols-2">
+            <div>
+              <dt class="text-lg font-semibold text-ink">Mind map and network</dt>
+              <dd class="mt-2 text-graphite">
+                Concepts grouped into topics by how the text links them, with the reason for each link: “is a type of”, “is part of”, “leads to”, “needs”, “contrasts with”. Click any concept for its definition and every connection.
+              </dd>
+            </div>
+            <div>
+              <dt class="text-lg font-semibold text-ink">Glossary with citations</dt>
+              <dd class="mt-2">
+                <div class="rounded-md border border-rule px-4 py-3">
+                  <p class="text-sm font-semibold text-ink">Osmosis</p>
+                  <p class="book mt-1 text-[15px] text-ink-soft">Osmosis is a type of diffusion in which water molecules move across a partially permeable membrane.</p>
+                  <p class="mt-1 text-xs text-pencil">Cell biology, p. 1</p>
+                </div>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-lg font-semibold text-ink">Key points from every section</dt>
+              <dd class="mt-2 text-graphite">
+                The sentences that tie each section together, quoted in reading order with the key terms underlined. Click a citation to open the PDF on that page with the sentence highlighted.
+              </dd>
+            </div>
+            <div>
+              <dt class="text-lg font-semibold text-ink">Flashcards that schedule themselves</dt>
+              <dd class="mt-2 text-graphite">
+                Every definition becomes a card. Distill brings each one back just before you would forget it, using the same scheduling method as modern Anki, plus a multiple-choice quiz built from your own glossary.
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="how" class="mx-auto max-w-6xl px-6 py-20">
+        <h2 class="text-3xl font-bold tracking-tight text-ink">How it works</h2>
+        <ol class="mt-10 grid gap-10 md:grid-cols-3">
+          <li>
+            <p class="text-sm font-bold text-ink"><span class="marker">Step 1</span></p>
+            <p class="mt-3 font-semibold text-ink">Drop in your PDFs</p>
+            <p class="mt-1 text-graphite">As many as you like. Distill reads the text, the headings and the bold terms on every page, even in two-column layouts.</p>
+          </li>
+          <li>
+            <p class="text-sm font-bold text-ink"><span class="marker">Step 2</span></p>
+            <p class="mt-3 font-semibold text-ink">It finds the structure</p>
+            <p class="mt-1 text-graphite">Definitions, abbreviations, key terms, how they relate, which ones are central, and which topics they form.</p>
+          </li>
+          <li>
+            <p class="text-sm font-bold text-ink"><span class="marker">Step 3</span></p>
+            <p class="mt-3 font-semibold text-ink">Study, edit and export</p>
+            <p class="mt-1 text-graphite">Explore the map, fix anything it got wrong, then save the project or export it so you never have to process the books again.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="border-y border-rule bg-sheet">
+        <div class="mx-auto grid max-w-6xl gap-12 px-6 py-20 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <h2 class="text-3xl font-bold tracking-tight text-ink">Take it anywhere</h2>
+            <p class="mt-4 max-w-[46ch] text-graphite">
+              Everything Distill finds can leave with you. The spreadsheet export is a clean, linked database of your subject, ready to feed your own AI later if you ever build one.
+            </p>
+          </div>
+          <table class="w-full border-collapse text-left text-sm">
+            <caption class="sr-only">Export formats</caption>
+            <thead>
+              <tr class="border-b border-rule-strong text-xs text-graphite">
+                <th class="py-2 pr-4 font-medium">What</th>
+                <th class="py-2 pr-4 font-medium">Format</th>
+                <th class="py-2 font-medium">Opens in</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                exportsList.map(([what, fmt, where]) => (
+                  <tr class="border-b border-rule">
+                    <td class="py-2.5 pr-4 font-semibold text-ink">{what}</td>
+                    <td class="py-2.5 pr-4 text-ink-soft">{fmt}</td>
+                    <td class="py-2.5 text-graphite">{where}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="faq" class="mx-auto max-w-3xl px-6 py-20">
+        <h2 class="text-3xl font-bold tracking-tight text-ink">Questions</h2>
+        <div class="mt-8 divide-y divide-rule border-y border-rule">
+          {
+            faqs.map(([q, a]) => (
+              <details class="group py-4">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-ink">
+                  {q}
+                  <span class="text-xl leading-none text-pencil transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+                </summary>
+                <p class="mt-3 max-w-[64ch] text-graphite">{a}</p>
+              </details>
+            ))
+          }
+        </div>
+        <div class="mt-14 flex flex-wrap items-center gap-3">
+          <a href="/app" class="rounded-lg bg-ink px-5 py-3 font-semibold text-sheet hover:bg-ink-soft">Open Distill</a>
+          <a href="/app?sample=1" class="rounded-lg border border-rule-strong bg-sheet px-5 py-3 font-semibold text-ink hover:border-ink">See the sample chapter</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="border-t border-rule">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-4 px-6 py-8 text-sm text-graphite">
+        <span>Distill reads your PDFs on your own computer.</span>
+        <a href="/privacy" class="ml-auto underline decoration-rule-strong hover:text-ink">Privacy</a>
+      </div>
+    </footer>
+  </div>
+</Base>
+
+<style>
+  /* One orchestrated moment: the highlighter passes over each defined term in reading order,
+     then the map draws itself from those terms. */
+  .hl {
+    background-image: linear-gradient(100deg, transparent 0.2em, var(--marker) 0.35em, var(--marker) calc(100% - 0.3em), transparent calc(100% - 0.15em));
+    background-repeat: no-repeat;
+    background-position: 0 0.62em;
+    background-size: 0% 0.72em;
+    color: var(--ink);
+    font-weight: 600;
+    animation: sweep 0.55s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  :global([data-theme='dark']) .hl {
+    background-image: linear-gradient(100deg, transparent 0.2em, rgb(255 225 77 / 0.32) 0.35em, rgb(255 225 77 / 0.32) calc(100% - 0.3em), transparent calc(100% - 0.15em));
+  }
+  .hl-1 { animation-delay: 0.5s; }
+  .hl-2 { animation-delay: 1.05s; }
+  .hl-3 { animation-delay: 1.6s; }
+  .hl-4 { animation-delay: 2.1s; }
+  @keyframes sweep { to { background-size: 100% 0.72em; } }
+
+  .map { opacity: 0; transform: translateY(8px); animation: rise 0.5s ease-out 2.6s forwards; }
+  @keyframes rise { to { opacity: 1; transform: none; } }
+  .edge { stroke-dasharray: 80; stroke-dashoffset: 80; animation: draw 0.6s ease-out forwards; }
+  .e4 { stroke-dasharray: 3 4; stroke-dashoffset: 0; opacity: 0; animation: fade 0.4s ease-out 3.9s forwards; }
+  .e1 { animation-delay: 3.0s; }
+  .e2 { animation-delay: 3.25s; }
+  .e3 { animation-delay: 3.6s; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .node, .lbl { opacity: 0; animation: fade 0.35s ease-out forwards; }
+  .n1 { animation-delay: 2.8s; }
+  .n2 { animation-delay: 3.3s; }
+  .n3 { animation-delay: 3.5s; }
+  .n5 { animation-delay: 3.9s; }
+  .n4 { animation-delay: 4.1s; }
+  .lbl { animation-delay: 4.1s; }
+  @keyframes fade { to { opacity: 1; } }
+
+  @media (max-width: 1023px) {
+    .specimen { margin-bottom: 4rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hl { animation: none; background-size: 100% 0.72em; }
+    .map, .edge, .node, .lbl, .e4 { animation: none; opacity: 1; transform: none; stroke-dashoffset: 0; }
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Privacy: Distill">
+  <main class="mx-auto max-w-2xl px-6 py-16 text-ink">
+    <a href="/" class="text-sm text-graphite underline decoration-rule-strong hover:text-ink">Back to Distill</a>
+    <h1 class="mt-6 text-3xl font-bold tracking-tight">Privacy</h1>
+    <div class="mt-6 space-y-5 leading-relaxed text-ink-soft">
+      <p>Distill runs entirely in your web browser. There is no Distill server that receives your files, and no account.</p>
+      <h2 class="pt-4 text-lg font-semibold text-ink">Your PDFs and projects</h2>
+      <p>
+        PDFs you add are read on your computer. The files, the text extracted from them and your projects are stored in your browser’s own storage
+        (IndexedDB) on this device. Clearing your browser’s site data deletes them. Export a .distill file to keep a copy.
+      </p>
+      <h2 class="pt-4 text-lg font-semibold text-ink">Scanned pages</h2>
+      <p>
+        If you turn on reading scanned pages, your browser downloads the open-source Tesseract reading data the first time. Your pages are not sent
+        anywhere; the recognition runs on your computer.
+      </p>
+      <h2 class="pt-4 text-lg font-semibold text-ink">Google Sheets sync</h2>
+      <p>
+        Only if you choose it, Distill asks Google for permission to create and update spreadsheets it makes in your Google Drive (the <code class="text-sm">drive.file</code> permission). It cannot see any of your other files. The data goes straight from your browser to Google;
+        the sign-in token is kept in memory only and is gone when you close the tab.
+      </p>
+      <h2 class="pt-4 text-lg font-semibold text-ink">Analytics</h2>
+      <p>Distill has no analytics, trackers or advertising.</p>
+    </div>
+  </main>
+</Base>

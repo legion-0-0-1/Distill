@@ -1,0 +1,192 @@
+@import 'tailwindcss';
+@import '@fontsource/atkinson-hyperlegible-next/latin-400.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-500.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-600.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
+@import '@fontsource/atkinson-hyperlegible-next/latin-400-italic.css';
+@import '@fontsource-variable/literata/opsz.css';
+@import '@fontsource-variable/literata/opsz-italic.css';
+
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
+/*
+  Distill design tokens.
+  The book's voice (quoted text, definitions) is Literata; the tool's voice is Atkinson Hyperlegible Next.
+  Highlighter yellow is used only to mark what Distill found or what is selected.
+*/
+:root {
+  --paper: #eef1f4; /* cool page grey */
+  --sheet: #ffffff; /* panels, cards */
+  --sheet-2: #f7f8fa; /* sunken areas */
+  --ink: #18263b; /* fountain-pen ink */
+  --ink-soft: #2f3f57;
+  --graphite: #5a6576; /* secondary text */
+  --pencil: #8a94a3; /* tertiary text */
+  --rule: #d7dde4; /* lines */
+  --rule-strong: #b9c2cd;
+  --marker: #ffe14d; /* highlighter */
+  --marker-soft: #fff3a6;
+  --marker-ink: #1d1a05;
+  --focus: #2b5fd9;
+  --danger: #b3261e;
+
+  --topic-0: #3566c4;
+  --topic-1: #12808c;
+  --topic-2: #3b8a4d;
+  --topic-3: #a8721a;
+  --topic-4: #b0502a;
+  --topic-5: #b23a55;
+  --topic-6: #8e4499;
+  --topic-7: #6247b8;
+  --topic-8: #3f55a5;
+  --topic-9: #4c6a7d;
+  --topic-10: #7a6a20;
+  --topic-11: #8a5a3b;
+
+  --rel-is_a: #3f55a5;
+  --rel-part_of: #12808c;
+  --rel-causes: #b0502a;
+  --rel-needs: #6247b8;
+  --rel-contrasts: #b23a55;
+  --rel-uses: #6f7c8c;
+  --rel-related: #a3adb9;
+
+  --shadow-lift: 0 1px 0 rgb(24 38 59 / 0.04), 0 6px 18px -8px rgb(24 38 59 / 0.18);
+  --shadow-pop: 0 1px 0 rgb(24 38 59 / 0.05), 0 18px 40px -16px rgb(24 38 59 / 0.32);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --paper: #10151c;
+  --sheet: #171e27;
+  --sheet-2: #131920;
+  --ink: #e7ecf2;
+  --ink-soft: #c9d2dd;
+  --graphite: #9aa6b4;
+  --pencil: #6f7b8a;
+  --rule: #263040;
+  --rule-strong: #364254;
+  --marker: #ffe14d;
+  --marker-soft: #5c5212;
+  --marker-ink: #1d1a05;
+  --focus: #7ea4ff;
+
+  --topic-0: #7aa2f0;
+  --topic-1: #4fc1cc;
+  --topic-2: #78c58a;
+  --topic-3: #e0ac55;
+  --topic-4: #ea8a62;
+  --topic-5: #ec7f98;
+  --topic-6: #cc86d6;
+  --topic-7: #a28ef0;
+  --topic-8: #8b9cf0;
+  --topic-9: #8fb0c4;
+  --topic-10: #c9b65a;
+  --topic-11: #c99a78;
+
+  --rel-is_a: #8b9cf0;
+  --rel-part_of: #4fc1cc;
+  --rel-causes: #ea8a62;
+  --rel-needs: #a28ef0;
+  --rel-contrasts: #ec7f98;
+  --rel-uses: #8e9aa9;
+  --rel-related: #56606e;
+
+  --shadow-lift: 0 1px 0 rgb(0 0 0 / 0.3), 0 8px 20px -10px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 1px 0 rgb(0 0 0 / 0.3), 0 20px 44px -16px rgb(0 0 0 / 0.75);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Atkinson Hyperlegible Next', ui-sans-serif, system-ui, sans-serif;
+  --font-book: 'Literata Variable', 'Iowan Old Style', Georgia, serif;
+
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-sheet-2: var(--sheet-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-graphite: var(--graphite);
+  --color-pencil: var(--pencil);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-marker: var(--marker);
+  --color-marker-soft: var(--marker-soft);
+  --color-marker-ink: var(--marker-ink);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+
+  --shadow-lift: var(--shadow-lift);
+  --shadow-pop: var(--shadow-pop);
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--marker);
+    color: var(--marker-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+}
+
+@layer components {
+  /* A highlighter stroke behind text: slightly uneven, like a real marker. */
+  .marker {
+    background-image: linear-gradient(100deg, transparent 0.2em, var(--marker) 0.35em, var(--marker) calc(100% - 0.3em), transparent calc(100% - 0.15em));
+    background-repeat: no-repeat;
+    background-size: 100% 0.72em;
+    background-position: 0 0.62em;
+    color: inherit;
+    padding: 0 0.12em;
+    margin: 0 -0.12em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  [data-theme='dark'] .marker {
+    background-image: linear-gradient(100deg, transparent 0.2em, rgb(255 225 77 / 0.32) 0.35em, rgb(255 225 77 / 0.32) calc(100% - 0.3em), transparent calc(100% - 0.15em));
+  }
+  .book {
+    font-family: var(--font-book);
+    font-variation-settings: 'opsz' 14;
+    line-height: 1.6;
+  }
+  .cite {
+    font-variant-numeric: tabular-nums;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule-strong) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
