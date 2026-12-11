@@ -2,6 +2,7 @@
 import { strToU8, zipSync } from 'fflate';
 import { buildMindTree, buildView, conceptLabel, type MindNode } from '../engine/graph/view';
 import { RELATION_LABELS, type Project } from '../engine/types';
+import { getFigures } from '../storage/db';
 import { buildTables, type Cell } from './tables';
 
 const docNamer = (p: Project) => {
@@ -62,12 +63,22 @@ function safeFile(name: string) {
   return name.replace(/[\\/:*?"<>|#^[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100) || 'Untitled';
 }
 
-export function obsidianVault(project: Project): Uint8Array {
+export async function obsidianVault(project: Project): Promise<Uint8Array> {
   const view = buildView(project);
   const doc = docNamer(project);
   const files: Record<string, Uint8Array> = {};
   const fileOf = new Map(view.concepts.map((c) => [c.id, safeFile(conceptLabel(c))]));
   const folder = safeFile(project.name);
+  // Figures go in their own folder and are embedded in the notes of the concepts they show.
+  const images = new Map((await getFigures(project.id)).map((r) => [r.id.split(':')[1], r.data]));
+  const figureFile = new Map<string, string>();
+  for (const f of project.figures ?? []) {
+    const blob = images.get(f.id);
+    if (!blob) continue;
+    const name = `${safeFile(f.label ?? (f.kind === 'drawing' ? 'Diagram' : 'Picture'))} p${f.page} ${f.id.slice(1, 6)}.png`;
+    figureFile.set(f.id, name);
+    files[`${folder}/Figures/${name}`] = new Uint8Array(await blob.arrayBuffer());
+  }
   for (const c of view.concepts) {
     const topic = view.topicById.get(c.topicId);
     const lines = [
@@ -94,6 +105,11 @@ export function obsidianVault(project: Project): Uint8Array {
         lines.push(`- ${verb.charAt(0).toUpperCase() + verb.slice(1)} [[${fileOf.get(other)}]]`);
       }
       lines.push('');
+    }
+    const figs = (project.figures ?? []).filter((f) => f.conceptIds.includes(c.id) && figureFile.has(f.id));
+    if (figs.length) {
+      lines.push('## Figures', '');
+      for (const f of figs.slice(0, 6)) lines.push(`![[${figureFile.get(f.id)}]]`, `*${[f.label, f.caption].filter(Boolean).join(': ') || 'Figure'}* (${doc(f.docId)}, p. ${f.page})`, '');
     }
     lines.push('## Appears in', '');
     for (const o of c.occurrences) lines.push(`- ${doc(o.docId)}: pages ${o.pages.join(', ')}`);

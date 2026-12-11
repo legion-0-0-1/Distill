@@ -2,10 +2,10 @@ import { create } from 'zustand';
 import { hashId } from '../engine/nlp/text';
 import { SCHEMA_VERSION, emptyEdits, type Card, type Project, type Relation, type RelationType } from '../engine/types';
 import * as store from '../storage/db';
-import { addFilesToProject, reanalyze, runAnalysis, type FileProgress } from './pipeline';
+import { addFilesToProject, reanalyze, runAnalysis, scanFigures, type FileProgress } from './pipeline';
 import { SAMPLE_NAME, sampleDoc } from './sample';
 
-export type ViewName = 'map' | 'network' | 'glossary' | 'points' | 'study' | 'sources';
+export type ViewName = 'map' | 'network' | 'diagrams' | 'glossary' | 'points' | 'study' | 'sources';
 
 export interface SourceRef {
   docId: string;
@@ -41,6 +41,10 @@ interface State {
   crossLinks: 'selected' | 'all' | 'none';
   hiddenRelationTypes: RelationType[];
   paletteOpen: boolean;
+  /** The figure shown full size, if any. */
+  figure: string | null;
+  /** A generated diagram to scroll to when the diagrams view opens. */
+  diagramFocus: string | null;
 
   init: () => Promise<void>;
   newProject: (name?: string) => Promise<Project>;
@@ -63,6 +67,10 @@ interface State {
   setCrossLinks: (v: State['crossLinks']) => void;
   toggleRelationType: (t: RelationType) => void;
   setPaletteOpen: (v: boolean) => void;
+  openFigure: (id: string | null) => void;
+  showDiagram: (id: string) => void;
+  clearDiagramFocus: () => void;
+  scanFigures: () => Promise<void>;
 
   hideConcept: (id: string) => void;
   restoreAllConcepts: () => void;
@@ -136,6 +144,8 @@ export const useStore = create<State>((set, get) => {
     crossLinks: 'selected',
     hiddenRelationTypes: ['related'],
     paletteOpen: false,
+    figure: null,
+    diagramFocus: null,
 
     async init() {
       try {
@@ -277,6 +287,25 @@ export const useStore = create<State>((set, get) => {
     },
 
     setView: (view) => set({ view }),
+    openFigure: (figure) => set({ figure }),
+    showDiagram: (diagramFocus) => set({ view: 'diagrams', diagramFocus }),
+    clearDiagramFocus: () => set({ diagramFocus: null }),
+    async scanFigures() {
+      const p = get().project;
+      if (!p) return;
+      set({ processing: { files: [], analyze: { stage: 'Finding figures', fraction: 0 } } });
+      try {
+        const next = await scanFigures(p, (stage, fraction) => set({ processing: { files: [], analyze: { stage, fraction } } }));
+        await store.saveProject(next);
+        set({ project: next, projects: await store.listProjects() });
+        const n = next.figures?.length ?? 0;
+        get().notify(n ? `Found ${n} ${n === 1 ? 'figure' : 'figures'}.` : 'No figures found in these PDFs.');
+      } catch (err) {
+        get().notify(err instanceof Error ? err.message : 'The PDFs could not be scanned.', 'error');
+      } finally {
+        set({ processing: null });
+      }
+    },
     select: (selected) => set({ selected }),
     setDocFilter: (docFilter) => set({ docFilter }),
     openSource: (source) => set({ source }),

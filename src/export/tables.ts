@@ -2,6 +2,7 @@
  * The portable database: one table per kind of data, linked by stable ids.
  * Shared by the Excel, CSV and Google Sheets exports.
  */
+import { buildDiagrams } from '../engine/graph/diagrams';
 import { buildView, conceptLabel } from '../engine/graph/view';
 import { RELATION_LABELS, SCHEMA_VERSION, type Project } from '../engine/types';
 
@@ -96,6 +97,39 @@ export function buildTables(project: Project, opts: TableOptions): Table[] {
       rows: project.cards.map((c) => [c.id, c.conceptId ?? '', c.kind, c.front, c.back, c.source.docId, c.source.page, c.due, c.stability, c.difficulty, c.reps, c.lapses, c.state]),
     },
   ];
+  const figures = project.figures ?? [];
+  if (figures.length) {
+    tables.push({
+      name: 'Figures',
+      columns: ['figure_id', 'doc_id', 'source', 'page', 'kind', 'label', 'caption', 'labels_inside', 'concept_ids', 'concepts', 'x', 'y', 'width_pt', 'height_pt'],
+      widths: [16, 16, 30, 7, 9, 14, 70, 50, 40, 50, 7, 7, 9, 9],
+      rows: figures.map((f) => [
+        f.id,
+        f.docId,
+        docName.get(f.docId) ?? '',
+        f.page,
+        f.kind,
+        f.label ?? '',
+        f.caption ?? '',
+        f.inner,
+        f.conceptIds.join(' '),
+        f.conceptIds.map(label).filter(Boolean).join('; '),
+        Math.round(f.box.x),
+        Math.round(f.box.y),
+        Math.round(f.box.w),
+        Math.round(f.box.h),
+      ]),
+    });
+  }
+  const diagrams = buildDiagrams(view);
+  if (diagrams.length) {
+    tables.push({
+      name: 'Diagrams',
+      columns: ['diagram_id', 'kind', 'title', 'summary', 'concept_ids', 'concepts'],
+      widths: [30, 10, 40, 60, 40, 60],
+      rows: diagrams.map((d) => [d.id, d.kind, d.title, d.summary, d.conceptIds.join(' '), d.conceptIds.map(label).filter(Boolean).join('; ')]),
+    });
+  }
   if (opts.includeText) {
     tables.splice(1, 0, {
       name: 'Chunks',

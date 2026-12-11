@@ -1,9 +1,10 @@
 /** Turns dropped files into an analyzed project: extract → (OCR) → analyze in a worker → save. */
 import type { AnalyzeInput } from '../engine/analyze';
-import { extractDoc, openPdf, sha256Hex } from '../engine/extract/pdf';
+import { linesOutside } from '../engine/extract/figures';
+import { extractDoc, extractFiguresOnly, openPdf, sha256Hex } from '../engine/extract/pdf';
 import type { DocMeta, ExtractedDoc, Project } from '../engine/types';
 import type { WorkerRequest, WorkerResponse } from '../engine/worker';
-import { getExtracted, saveExtracted, saveFile } from '../storage/db';
+import { getExtracted, getFile, saveExtracted, saveFigure, saveFile } from '../storage/db';
 
 export interface FileProgress {
   name: string;
@@ -65,8 +66,12 @@ export async function addFilesToProject(
       known.add(hash);
       const docId = 'd' + hash.slice(0, 12);
       const pdf = await openPdf(buf);
-      const extracted = await extractDoc(pdf, docId, file.name, ({ page, pages }) =>
-        cb.onFile(i, { name: file.name, stage: 'reading', fraction: page / pages }),
+      const extracted = await extractDoc(
+        pdf,
+        docId,
+        file.name,
+        ({ page, pages }) => cb.onFile(i, { name: file.name, stage: 'reading', fraction: page / pages }),
+        (img) => saveFigure(project.id, docId, img.id, img.blob),
       );
       const scanned = extracted.emptyPages.length > extracted.pageCount * 0.5;
       let ocrDone = false;
@@ -107,6 +112,46 @@ export async function addFilesToProject(
   ];
   const next = await reanalyze(project, docs, cb.onAnalyze);
   return { project: next, scannedSkipped };
+}
+
+/** Number of documents in a project that were read before figure support and can still be scanned. */
+export async function docsWithoutFigures(project: Project): Promise<number> {
+  const existing = await getExtracted(project.id);
+  return existing.filter((e) => !e.figures && project.docs.some((d) => d.id === e.docId)).length;
+}
+
+/** Finds figures in the stored PDFs of an older project, then reanalyzes it. */
+export async function scanFigures(project: Project, onProgress: (stage: string, fraction: number) => void): Promise<Project> {
+  const existing = await getExtracted(project.id);
+  const todo = existing.filter((e) => !e.figures && project.docs.some((d) => d.id === e.docId));
+  for (let k = 0; k < todo.length; k++) {
+    const ex = todo[k];
+    const file = await getFile(project.id, ex.docId);
+    if (!file) {
+      ex.figures = [];
+      await saveExtracted(project.id, ex);
+      continue;
+    }
+    const pdf = await openPdf(await file.data.arrayBuffer());
+    try {
+      ex.figures = await extractFiguresOnly(
+        pdf,
+        ex.docId,
+        ex.lines,
+        (img) => saveFigure(project.id, ex.docId, img.id, img.blob),
+        ({ page, pages }) => onProgress(`Finding figures in ${ex.name}`, (k + page / pages) / todo.length),
+      );
+      ex.lines = linesOutside(ex.lines, ex.figures);
+    } finally {
+      await pdf.loadingTask.destroy();
+    }
+    await saveExtracted(project.id, ex);
+  }
+  const all = await getExtracted(project.id);
+  const docs = project.docs
+    .map((meta) => ({ meta, extracted: all.find((e) => e.docId === meta.id) }))
+    .filter((d): d is { meta: DocMeta; extracted: ExtractedDoc } => !!d.extracted);
+  return reanalyze(project, docs, onProgress);
 }
 
 export async function reanalyze(

@@ -128,10 +128,10 @@ export function Modal({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px] data-[state=open]:animate-[fade_120ms_ease-out]" />
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/30 backdrop-blur-[2px] data-[state=open]:animate-[d-fade_160ms_ease-out]" />
         <Dialog.Content
           className={cx(
-            'fixed left-1/2 top-1/2 z-50 max-h-[88dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-rule bg-sheet p-6 shadow-pop outline-none scroll-thin',
+            'fixed left-1/2 top-1/2 z-50 max-h-[88dvh] w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-auto rounded-xl border border-rule bg-sheet p-6 shadow-pop outline-none scroll-thin data-[state=open]:animate-[d-pop_200ms_cubic-bezier(.2,.8,.2,1)]',
             width,
           )}
         >

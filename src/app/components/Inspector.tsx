@@ -2,7 +2,9 @@ import { Check, EyeOff, Pencil, Plus, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { conceptLabel } from '../../engine/graph/view';
 import { RELATION_LABELS, type Relation, type RelationType } from '../../engine/types';
-import { useDocName, useProjectView } from '../hooks';
+import { DIAGRAM_KINDS } from '../../engine/graph/diagrams';
+import { useDiagrams, useDocName, useFigures, useFigureUrl, useProjectView } from '../hooks';
+import { figureTitle } from './FigureViewer';
 import { useStore } from '../store';
 import { Cite } from './Cite';
 import { Button, cx, IconButton, topicColor } from './ui';
@@ -18,10 +20,11 @@ export function Inspector() {
   return (
     <aside
       aria-label="Concept details"
-      className="fixed inset-x-0 bottom-0 z-20 flex h-[70dvh] flex-col border-t border-rule bg-sheet shadow-pop md:static md:z-auto md:h-full md:w-[360px] md:shrink-0 md:border-l md:border-t-0 md:shadow-none"
-      key={concept.id}
+      className="fixed inset-x-0 bottom-0 z-20 flex h-[70dvh] flex-col border-t border-rule bg-sheet shadow-pop max-md:animate-[d-sheet-up_280ms_cubic-bezier(.2,.8,.2,1)] md:static md:z-auto md:h-full md:w-[360px] md:shrink-0 md:animate-[d-slide-in_240ms_cubic-bezier(.2,.8,.2,1)] md:border-l md:border-t-0 md:shadow-none"
     >
-      <InspectorBody conceptId={concept.id} onClose={() => select(null)} />
+      <div key={concept.id} className="flex min-h-0 flex-1 animate-[d-fade_180ms_ease-out] flex-col">
+        <InspectorBody conceptId={concept.id} onClose={() => select(null)} />
+      </div>
     </aside>
   );
 }
@@ -192,6 +195,8 @@ function InspectorBody({ conceptId, onClose }: { conceptId: string; onClose: () 
           </div>
         </Section>
 
+        <Visuals conceptId={c.id} />
+
         <Section title="Where it appears">
           <p className="mb-2 text-sm text-graphite">
             Mentioned {c.mentionCount} {c.mentionCount === 1 ? 'time' : 'times'}
@@ -224,6 +229,52 @@ function InspectorBody({ conceptId, onClose }: { conceptId: string; onClose: () 
         )}
       </div>
     </>
+  );
+}
+
+/** Figures from the PDFs and generated diagrams that include this concept. */
+function Visuals({ conceptId }: { conceptId: string }) {
+  const figures = useFigures().filter((f) => f.conceptIds.includes(conceptId));
+  const diagrams = useDiagrams().filter((d) => d.conceptIds.includes(conceptId));
+  const showDiagram = useStore((s) => s.showDiagram);
+  if (!figures.length && !diagrams.length) return null;
+  return (
+    <Section title="Figures and diagrams">
+      {figures.length > 0 && (
+        <ul className="mb-3 grid grid-cols-2 gap-2">
+          {figures.slice(0, 4).map((f) => (
+            <FigureThumb key={f.id} id={f.id} title={`${figureTitle(f)}, p. ${f.page}`} ratio={f.width / f.height} />
+          ))}
+        </ul>
+      )}
+      {diagrams.length > 0 && (
+        <ul className="space-y-1">
+          {diagrams.slice(0, 5).map((d) => (
+            <li key={d.id}>
+              <button onClick={() => showDiagram(d.id)} className="group flex w-full items-baseline gap-2 rounded px-1 py-0.5 text-left text-sm text-ink hover:bg-sheet-2">
+                <span className="text-graphite">{DIAGRAM_KINDS[d.kind].name}:</span>
+                <span className="underline decoration-rule-strong underline-offset-2 group-hover:decoration-ink">{d.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function FigureThumb({ id, title, ratio }: { id: string; title: string; ratio: number }) {
+  const url = useFigureUrl(id);
+  const openFigure = useStore((s) => s.openFigure);
+  return (
+    <li>
+      <button onClick={() => openFigure(id)} className="group block w-full overflow-hidden rounded-md border border-rule bg-white text-left hover:border-ink">
+        <span className="block h-24 p-1.5">
+          {url ? <img src={url} alt="" className="mx-auto h-full w-auto max-w-full object-contain transition-transform duration-300 group-hover:scale-105" style={{ aspectRatio: String(ratio) }} /> : null}
+        </span>
+        <span className="block truncate border-t border-rule bg-sheet px-2 py-1 text-xs text-graphite">{title}</span>
+      </button>
+    </li>
   );
 }
 

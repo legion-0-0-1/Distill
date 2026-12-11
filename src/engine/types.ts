@@ -22,6 +22,41 @@ export interface ExtractedDoc {
   /** Pages whose text layer is empty (likely scanned). */
   emptyPages: number[];
   outline: { title: string; level: number }[];
+  /** Figures found on the pages (the images themselves are stored separately). */
+  figures?: FigureMeta[];
+}
+
+/** A box on a page, in PDF points from the top-left corner. */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A picture or drawn diagram found in a PDF. */
+export interface FigureMeta {
+  id: string;
+  docId: string;
+  page: number;
+  box: Box;
+  /** 'image' for embedded pictures, 'drawing' for diagrams drawn with lines and shapes. */
+  kind: 'image' | 'drawing';
+  /** "Figure 2.3", when the caption numbers it. */
+  label?: string;
+  caption?: string;
+  /** Text printed inside the figure (diagram labels). */
+  inner: string;
+  /** The paragraph text just above and below the figure. */
+  context: string;
+  /** Pixel size of the stored image. */
+  width: number;
+  height: number;
+}
+
+export interface Figure extends FigureMeta {
+  /** Concepts the figure shows, most relevant first. */
+  conceptIds: string[];
 }
 
 export type BlockKind = 'heading' | 'para';
@@ -165,6 +200,8 @@ export interface Project {
   cards: Card[];
   edits: Edits;
   stats: { sentences: number; words: number };
+  /** Figures taken from the PDFs, linked to concepts. Missing in projects made before figures existed. */
+  figures?: Figure[];
   /** Google Sheets sync target, when the person has connected one. */
   sync?: { spreadsheetId: string; url: string; syncedAt: string };
 }

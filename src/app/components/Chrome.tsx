@@ -9,6 +9,7 @@ import { Logo } from './Logo';
 const VIEWS: { id: ViewName; label: string }[] = [
   { id: 'map', label: 'Mind map' },
   { id: 'network', label: 'Network' },
+  { id: 'diagrams', label: 'Diagrams' },
   { id: 'glossary', label: 'Glossary' },
   { id: 'points', label: 'Key points' },
   { id: 'study', label: 'Study' },
@@ -42,7 +43,7 @@ export function Header() {
       </button>
       {project && (
         <>
-          <span className="hidden text-rule-strong sm:inline" aria-hidden>
+          <span className="hidden text-rule-strong lg:inline" aria-hidden>
             /
           </span>
           {editing ? (
@@ -67,19 +68,19 @@ export function Header() {
               />
             </form>
           ) : (
-            <button onClick={() => setEditing(true)} className="hidden max-w-[260px] truncate rounded-md sm:block px-2 py-1 text-sm font-semibold text-ink hover:bg-sheet-2" title="Rename project">
+            <button onClick={() => setEditing(true)} className="hidden max-w-[220px] truncate rounded-md px-2 py-1 text-sm font-semibold text-ink hover:bg-sheet-2 lg:block" title="Rename project">
               {project.name}
             </button>
           )}
-          <nav className="ml-2 flex h-full min-w-0 items-stretch overflow-x-auto" aria-label="Views">
+          <nav className="flex h-full min-w-0 items-stretch overflow-x-auto [scrollbar-width:none] lg:ml-2 [&::-webkit-scrollbar]:hidden" aria-label="Views">
             {VIEWS.map((v) => (
               <button
                 key={v.id}
                 onClick={() => setView(v.id)}
                 aria-current={view === v.id ? 'page' : undefined}
-                className={cx('relative whitespace-nowrap px-3 text-sm transition-colors', view === v.id ? 'font-semibold text-ink' : 'text-graphite hover:text-ink')}
+                className={cx('relative whitespace-nowrap px-2.5 text-sm transition-colors xl:px-3', view === v.id ? 'font-semibold text-ink' : 'text-graphite hover:text-ink')}
               >
-                <span className={cx(view === v.id && 'marker')}>{v.label}</span>
+                <span key={String(view === v.id)} className={cx(view === v.id && 'marker marker-sweep')}>{v.label}</span>
               </button>
             ))}
           </nav>
@@ -230,7 +231,7 @@ export function Toast() {
   }, [toast]);
   if (!visible) return null;
   return (
-    <div role="status" className="fixed bottom-5 left-1/2 z-50 flex max-w-lg -translate-x-1/2 items-start gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-sheet shadow-pop">
+    <div role="status" key={visible.id} className="fixed bottom-5 left-1/2 z-50 flex max-w-lg -translate-x-1/2 animate-[d-rise_240ms_cubic-bezier(.2,.8,.2,1)] items-start gap-3 rounded-lg bg-ink px-4 py-3 text-sm text-sheet shadow-pop">
       {visible.tone === 'error' && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#ff8a80]" />}
       <span className="flex-1">{visible.message}</span>
       <button onClick={() => setVisible(null)} aria-label="Dismiss" className="text-sheet/70 hover:text-sheet">

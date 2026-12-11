@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Header, Sidebar, Toast } from './components/Chrome';
+import { FigureViewer } from './components/FigureViewer';
 import { Inspector } from './components/Inspector';
 import { Palette } from './components/Palette';
 import { Processing } from './components/Processing';
@@ -7,6 +8,7 @@ import { SourceViewer } from './components/SourceViewer';
 import { TooltipProvider } from './components/ui';
 import { DropArea, Welcome } from './components/Welcome';
 import { useStore } from './store';
+import { DiagramsView } from './views/DiagramsView';
 import { GlossaryView } from './views/GlossaryView';
 import { MapView } from './views/MapView';
 import { NetworkView } from './views/NetworkView';
@@ -89,9 +91,10 @@ export default function App() {
         ) : (
           <div className="flex min-h-0 flex-1">
             <Sidebar onAddFiles={() => fileRef.current?.click()} />
-            <main className="min-w-0 flex-1" id="main">
+            <main className="min-w-0 flex-1 animate-[d-fade_200ms_ease-out]" id="main" key={view}>
               {view === 'map' && <MapView />}
               {view === 'network' && <NetworkView />}
+              {view === 'diagrams' && <DiagramsView />}
               {view === 'glossary' && <GlossaryView />}
               {view === 'points' && <PointsView />}
               {view === 'study' && <StudyView />}
@@ -119,6 +122,7 @@ export default function App() {
         )}
         <Processing />
         <SourceViewer />
+        <FigureViewer />
         <Palette />
         <Toast />
       </div>

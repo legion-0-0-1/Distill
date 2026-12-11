@@ -9,8 +9,9 @@ export function SourcesView() {
   const openSource = useStore((s) => s.openSource);
   const addFiles = useStore((s) => s.addFiles);
   const stats = useMemo(() => {
-    const m = new Map<string, { concepts: number; defs: number; points: number }>();
-    for (const d of project?.docs ?? []) m.set(d.id, { concepts: 0, defs: 0, points: 0 });
+    const m = new Map<string, { concepts: number; defs: number; points: number; figures: number }>();
+    for (const d of project?.docs ?? []) m.set(d.id, { concepts: 0, defs: 0, points: 0, figures: 0 });
+    for (const f of project?.figures ?? []) if (m.get(f.docId)) m.get(f.docId)!.figures++;
     for (const c of project?.concepts ?? []) {
       for (const o of c.occurrences) m.get(o.docId) && m.get(o.docId)!.concepts++;
       for (const d of c.definitions) m.get(d.docId) && m.get(d.docId)!.defs++;
@@ -35,6 +36,7 @@ export function SourcesView() {
               <th className="py-2 pr-4 text-right font-medium">Concepts</th>
               <th className="py-2 pr-4 text-right font-medium">Definitions</th>
               <th className="py-2 pr-4 text-right font-medium">Key points</th>
+              <th className="py-2 pr-4 text-right font-medium">Figures</th>
               <th className="py-2" />
             </tr>
           </thead>
@@ -54,6 +56,7 @@ export function SourcesView() {
                   <td className="cite py-3 pr-4 text-right text-ink-soft">{s?.concepts ?? 0}</td>
                   <td className="cite py-3 pr-4 text-right text-ink-soft">{s?.defs ?? 0}</td>
                   <td className="cite py-3 pr-4 text-right text-ink-soft">{s?.points ?? 0}</td>
+                  <td className="cite py-3 pr-4 text-right text-ink-soft">{s?.figures ?? 0}</td>
                   <td className="py-3 text-right">
                     <Button size="sm" onClick={() => openSource({ docId: d.id, page: 1 })}>
                       <BookOpen className="h-4 w-4" /> Open

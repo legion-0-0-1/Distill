@@ -77,7 +77,7 @@ Meiosis is a type of cell division that produces four gametes, each with half th
 Unlike mitosis, meiosis produces genetically different cells.
 Gametes are sex cells, such as sperm and egg cells. At fertilisation, two gametes join to form a zygote.
 A mutation is a random change in the DNA of a gene. Mutations cause variation, and some mutations lead to genetic disorders.
-Variation is the differences between individuals of the same species. Natural selection acts on variation.
+Variation is the differences between individuals of the same species. Variation leads to natural selection, because some differences help organisms survive.
 Natural selection is the process by which organisms with useful characteristics are more likely to survive and reproduce.
 Over many generations, natural selection leads to evolution. Evolution is the gradual change in the inherited characteristics of a population over time.
 `;

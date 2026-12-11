@@ -89,7 +89,7 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
 
       <Group title="Notes and study">
         <Row k="md" title="Markdown notes (.md)" desc="Topic outline, glossary and key points with page citations." action={() => run('md', () => download(markdown(project), `${base}.md`, 'text/markdown'))} />
-        <Row k="obsidian" title="Obsidian vault (.zip)" desc="One note per concept, linked with [[wiki links]]." action={() => run('obsidian', () => download(obsidianVault(project), `${base}-obsidian.zip`, 'application/zip'))} />
+        <Row k="obsidian" title="Obsidian vault (.zip)" desc="One note per concept, linked with [[wiki links]], with its figures." action={() => run('obsidian', async () => download(await obsidianVault(project), `${base}-obsidian.zip`, 'application/zip'))} />
         <Row k="anki" title="Anki flashcards (.txt)" desc="Import in Anki with File › Import." action={() => run('anki', () => download(ankiTsv(project), `${base}-anki.txt`, 'text/plain'))} />
       </Group>
 

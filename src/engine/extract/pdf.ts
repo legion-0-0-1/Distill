@@ -5,7 +5,8 @@
 import * as pdfjs from 'pdfjs-dist';
 import type { TextItem } from 'pdfjs-dist/types/src/display/api';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import type { ExtractedDoc, Line } from '../types';
+import type { ExtractedDoc, FigureMeta, Line } from '../types';
+import { cropFigure, describeFigures, findFigureRegions, linesOutside, type TextBox } from './figures';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -48,22 +49,36 @@ function fontIsBold(page: pdfjs.PDFPageProxy, fontName: string, family: string |
   return false;
 }
 
-async function pageItems(page: pdfjs.PDFPageProxy): Promise<{ items: Item[]; width: number; height: number }> {
+interface PageRead {
+  items: Item[];
+  width: number;
+  height: number;
+  /** Every text fragment with its box, including rotated ones (figure labels). */
+  boxes: TextBox[];
+  ops: { fnArray: number[]; argsArray: unknown[] } | null;
+  viewport: pdfjs.PageViewport;
+}
+
+async function pageItems(page: pdfjs.PDFPageProxy): Promise<PageRead> {
   const viewport = page.getViewport({ scale: 1 });
-  // Loading the operator list makes the real font names (and so boldness) available.
+  // Loading the operator list makes the real font names (and so boldness) available,
+  // and tells us where pictures and drawings are.
+  let ops: PageRead['ops'] = null;
   try {
-    await page.getOperatorList();
+    ops = await page.getOperatorList();
   } catch {
-    /* boldness is a nice-to-have */
+    /* boldness and figures are nice-to-haves */
   }
   const content = await page.getTextContent();
   const items: Item[] = [];
+  const boxes: TextBox[] = [];
   for (const raw of content.items) {
     if (!('str' in raw)) continue;
     const it = raw as TextItem;
     if (!it.str || !it.str.trim()) continue;
     const [a, b, c, d, e, f] = it.transform as number[];
     const size = Math.hypot(c, d) || Math.hypot(a, b) || it.height || 10;
+    boxes.push({ str: it.str, x: e, y: viewport.height - f - size, w: Math.max(it.width, 1), h: size });
     // Skip rotated text (margin labels, watermarks).
     if (Math.abs(b) > 0.01 * Math.abs(a) + 0.01 && Math.abs(a) < Math.abs(b)) continue;
     items.push({
@@ -75,7 +90,7 @@ async function pageItems(page: pdfjs.PDFPageProxy): Promise<{ items: Item[]; wid
       bold: fontIsBold(page, it.fontName, content.styles[it.fontName]?.fontFamily),
     });
   }
-  return { items, width: viewport.width, height: viewport.height };
+  return { items, width: viewport.width, height: viewport.height, boxes, ops, viewport };
 }
 
 /** Orders fragments for reading, handling simple two-column layouts. */
@@ -180,20 +195,33 @@ export interface ExtractProgress {
   pages: number;
 }
 
+/** An image cut out of a page, waiting to be stored. */
+export interface FigureImage {
+  id: string;
+  blob: Blob;
+}
+
 export async function extractDoc(
   pdf: PdfDocument,
   docId: string,
   name: string,
   onProgress?: (p: ExtractProgress) => void,
+  onFigure?: (img: FigureImage) => Promise<void>,
 ): Promise<ExtractedDoc> {
   const lines: Line[] = [];
   const emptyPages: number[] = [];
+  const figures: FigureMeta[] = [];
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
-    const { items, width } = await pageItems(page);
+    const { items, width, boxes, ops, viewport } = await pageItems(page);
     const chars = items.reduce((n, i) => n + i.str.trim().length, 0);
-    if (chars < 25) emptyPages.push(p);
-    lines.push(...buildLines(items, p, width));
+    const empty = chars < 25;
+    if (empty) emptyPages.push(p);
+    const pageLines = buildLines(items, p, width);
+    // Scanned pages are one big picture each, so only pages with real text are searched for figures.
+    const found = onFigure && ops && !empty ? await pageFigures(page, ops, viewport, boxes, pageLines, docId, p, onFigure) : [];
+    figures.push(...found);
+    lines.push(...linesOutside(pageLines, found));
     page.cleanup();
     onProgress?.({ page: p, pages: pdf.numPages });
     // Yield so the progress bar can paint.
@@ -214,5 +242,51 @@ export async function extractDoc(
     /* outline is optional */
   }
 
-  return { docId, name, pageCount: pdf.numPages, lines, emptyPages, outline };
+  return { docId, name, pageCount: pdf.numPages, lines, emptyPages, outline, figures: onFigure ? figures : undefined };
+}
+
+async function pageFigures(
+  page: pdfjs.PDFPageProxy,
+  ops: NonNullable<PageRead['ops']>,
+  viewport: pdfjs.PageViewport,
+  boxes: TextBox[],
+  lines: Line[],
+  docId: string,
+  p: number,
+  onFigure: (img: FigureImage) => Promise<void>,
+): Promise<FigureMeta[]> {
+  const out: FigureMeta[] = [];
+  try {
+    const regions = findFigureRegions(ops, { width: viewport.width, height: viewport.height, transform: viewport.transform }, boxes);
+    if (!regions.length) return out;
+    for (const f of describeFigures(regions, docId, p, lines, boxes)) {
+      const img = await cropFigure(page, f.box);
+      if (!img) continue;
+      await onFigure({ id: f.id, blob: img.blob });
+      out.push({ ...f, width: img.width, height: img.height });
+    }
+  } catch {
+    /* a page whose figures cannot be read still has its text */
+  }
+  return out;
+}
+
+/** Finds figures in a PDF that was read before figure support existed. */
+export async function extractFiguresOnly(
+  pdf: PdfDocument,
+  docId: string,
+  lines: Line[],
+  onFigure: (img: FigureImage) => Promise<void>,
+  onProgress?: (p: ExtractProgress) => void,
+): Promise<FigureMeta[]> {
+  const figures: FigureMeta[] = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const { boxes, ops, viewport, items } = await pageItems(page);
+    const chars = items.reduce((n, i) => n + i.str.trim().length, 0);
+    if (ops && chars >= 25) figures.push(...(await pageFigures(page, ops, viewport, boxes, lines.filter((l) => l.page === p), docId, p, onFigure)));
+    page.cleanup();
+    onProgress?.({ page: p, pages: pdf.numPages });
+  }
+  return figures;
 }

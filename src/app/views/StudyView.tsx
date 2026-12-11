@@ -166,7 +166,7 @@ function Flashcards() {
           )}
         </div>
       ) : (
-        <div className="rounded-xl border border-rule bg-sheet shadow-lift">
+        <div key={current.id} className="animate-[d-deal_320ms_cubic-bezier(.2,.8,.2,1)] rounded-xl border border-rule bg-sheet shadow-lift">
           <div className="flex items-center justify-between border-b border-rule px-6 py-3 text-xs text-graphite">
             <span>{current.kind === 'definition' ? 'Recall the definition' : 'Fill in the missing term'}</span>
             <span>{queue.length} left in this session</span>
@@ -180,13 +180,13 @@ function Flashcards() {
                   <span key={i}>
                     {part}
                     {i < arr.length - 1 &&
-                      (revealed ? <span className="marker font-semibold">{current.back}</span> : <span className="mx-1 inline-block w-24 border-b-2 border-ink align-baseline" />)}
+                      (revealed ? <span className="marker marker-sweep font-semibold">{current.back}</span> : <span className="mx-1 inline-block w-24 border-b-2 border-ink align-baseline" />)}
                   </span>
                 ))}
               </p>
             )}
             {revealed && current.kind === 'definition' && (
-              <div className="mx-auto mt-8 max-w-xl border-t border-rule pt-6">
+              <div className="mx-auto mt-8 max-w-xl animate-[d-rise_260ms_cubic-bezier(.2,.8,.2,1)] border-t border-rule pt-6">
                 <p className="book text-lg text-ink">{current.back}</p>
                 <Cite source={current.source} className="mt-2" />
               </div>

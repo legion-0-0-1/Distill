@@ -48,8 +48,8 @@ export function Palette() {
   return (
     <Dialog.Root open={paletteOpen} onOpenChange={setPaletteOpen}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/25" />
-        <Dialog.Content className="fixed left-1/2 top-[14vh] z-50 w-[min(600px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-rule bg-sheet shadow-pop outline-none">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/25 data-[state=open]:animate-[d-fade_140ms_ease-out]" />
+        <Dialog.Content className="fixed left-1/2 top-[14vh] z-50 w-[min(600px,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-rule bg-sheet shadow-pop outline-none data-[state=open]:animate-[d-pop_180ms_cubic-bezier(.2,.8,.2,1)]">
           <Dialog.Title className="sr-only">Find a concept</Dialog.Title>
           <Dialog.Description className="sr-only">Type to search concepts, aliases and definitions.</Dialog.Description>
           <div className="flex items-center gap-3 border-b border-rule px-4">

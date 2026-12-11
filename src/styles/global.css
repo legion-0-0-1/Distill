@@ -181,6 +181,114 @@
   }
 }
 
+/*
+  Motion. Each animation answers something the person did: a view opens, a panel slides in,
+  a highlighter stroke marks the active tab, a diagram draws itself the first time it is seen.
+  Names start with "d-" so they never collide with the landing page's own keyframes.
+*/
+@keyframes d-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes d-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes d-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@keyframes d-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+}
+@keyframes d-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes d-deal {
+  from {
+    opacity: 0;
+    transform: translateX(28px) rotate(0.6deg);
+  }
+}
+@keyframes d-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes d-sweep {
+  from {
+    background-size: 0% 0.72em;
+  }
+}
+@keyframes d-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 var(--marker);
+  }
+  100% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+@layer components {
+  /* The highlighter stroke draws itself left to right. */
+  .marker-sweep {
+    animation: d-sweep 420ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  }
+
+  /* Generated diagrams: boxes settle in, lines draw, in reading order. Paused until on screen. */
+  .dg-node {
+    cursor: pointer;
+    outline: none;
+    animation: d-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both paused;
+  }
+  .dg-link {
+    stroke-dasharray: 1;
+    animation: d-draw 650ms cubic-bezier(0.4, 0, 0.2, 1) both paused;
+  }
+  .dg-link-fade {
+    animation: d-fade 500ms ease-out both paused;
+  }
+  .dg-play .dg-node,
+  .dg-play .dg-link,
+  .dg-play .dg-link-fade {
+    animation-play-state: running;
+  }
+  .dg-node > rect:first-child {
+    transition: stroke 150ms, fill 150ms;
+  }
+  .dg-node:hover > rect:first-child {
+    stroke: var(--ink);
+  }
+  .dg-node:focus-visible > rect:first-child {
+    stroke: var(--focus);
+    stroke-width: 2;
+  }
+  text.dg-node:hover {
+    text-decoration: underline;
+  }
+
+  /* Mind map: nodes and lines fade in when a branch opens. */
+  .react-flow__node {
+    animation: d-fade 260ms ease-out both;
+  }
+  .react-flow__edge-path {
+    animation: d-fade 360ms ease-out both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

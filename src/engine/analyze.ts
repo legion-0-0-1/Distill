@@ -32,6 +32,7 @@ import {
   type Definition,
   type DocMeta,
   type ExtractedDoc,
+  type Figure,
   type KeySentence,
   type Project,
   type Relation,
@@ -572,6 +573,32 @@ export function analyze(input: AnalyzeInput, progress: ProgressFn = () => {}): P
     });
   }
 
+  // Figures: link each to the concepts its caption, labels, nearby text and references mention.
+  const figures: Figure[] = [];
+  const liveIds = new Set(conceptsRanked.map((c) => c.id));
+  for (const d of input.docs) {
+    for (const f of d.extracted.figures ?? []) {
+      const score = new Map<string, number>();
+      const bump = (text: string | undefined, w: number) => {
+        if (!text) return;
+        for (const m of matcher.find(tokenize(text))) if (liveIds.has(m.conceptId)) score.set(m.conceptId, (score.get(m.conceptId) ?? 0) + w);
+      };
+      bump(f.caption, 4);
+      bump(f.inner, 2);
+      bump(f.context, 1);
+      const num = f.label?.match(/\s(\S+)$/)?.[1];
+      if (num) {
+        const ref = new RegExp(`\\b(?:fig(?:ure)?s?\\.?|${f.label!.split(' ')[0]})\\s*${num.replace(/[.\-–]/g, '[.\\-–]')}(?![\\d.])`, 'i');
+        for (const s of sentences) if (s.docId === f.docId && ref.test(s.text)) bump(s.text, 2);
+      }
+      const conceptIds = [...score.entries()]
+        .sort((a, b) => b[1] - a[1] || (conceptById.get(b[0])?.score ?? 0) - (conceptById.get(a[0])?.score ?? 0))
+        .slice(0, 8)
+        .map(([id]) => id);
+      figures.push({ ...f, conceptIds });
+    }
+  }
+
   progress('Done', 1);
   const prevEdits = input.previous?.edits ?? emptyEdits();
   return {
@@ -589,6 +616,7 @@ export function analyze(input: AnalyzeInput, progress: ProgressFn = () => {}): P
     cards,
     edits: prevEdits,
     stats: { sentences: body.length, words: totalWords },
+    figures,
     sync: input.previous?.sync,
   };
 }
