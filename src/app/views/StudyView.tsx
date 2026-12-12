@@ -2,11 +2,13 @@ import { Check, RotateCcw, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { fsrs, Rating, type Card as FsrsCard, type Grade } from 'ts-fsrs';
 import { conceptLabel } from '../../engine/graph/view';
+import { blankOut, shuffle } from '../../engine/practice';
 import type { Card } from '../../engine/types';
 import { useProjectView } from '../hooks';
 import { useStore } from '../store';
 import { Cite } from '../components/Cite';
-import { Button, cx, Kbd } from '../components/ui';
+import { Button, cx, Kbd, topicColor } from '../components/ui';
+import { PracticeTest } from './PracticeTest';
 
 const scheduler = fsrs({ enable_fuzz: true });
 const NEW_PER_SESSION = 20;
@@ -52,7 +54,7 @@ function interval(from: Date, to: Date) {
 }
 
 export function StudyView() {
-  const [mode, setMode] = useState<'cards' | 'quiz'>('cards');
+  const [mode, setMode] = useState<'cards' | 'quiz' | 'test'>('cards');
   const project = useStore((s) => s.project);
   if (!project) return null;
   return (
@@ -61,10 +63,10 @@ export function StudyView() {
         <div className="mb-8 flex flex-wrap items-end gap-4">
           <div className="flex-1">
             <h1 className="text-2xl font-bold text-ink">Study</h1>
-            <p className="mt-1 text-sm text-graphite">Cards come back just before you would forget them, scheduled with the FSRS method.</p>
+            <p className="mt-1 text-sm text-graphite">{mode === 'cards' ? 'Cards come back just before you would forget them, scheduled with the FSRS method.' : 'Every question is written from the sentences in your PDFs.'}</p>
           </div>
           <div className="flex rounded-lg border border-rule bg-sheet p-1 text-[13px]" role="tablist">
-            {(['cards', 'quiz'] as const).map((m) => (
+            {(['cards', 'quiz', 'test'] as const).map((m) => (
               <button
                 key={m}
                 role="tab"
@@ -72,12 +74,12 @@ export function StudyView() {
                 onClick={() => setMode(m)}
                 className={cx('h-7 rounded-md px-3', mode === m ? 'bg-ink text-sheet' : 'text-graphite hover:text-ink')}
               >
-                {m === 'cards' ? 'Flashcards' : 'Quiz'}
+                {m === 'cards' ? 'Flashcards' : m === 'quiz' ? 'Quick quiz' : 'Practice test'}
               </button>
             ))}
           </div>
         </div>
-        {mode === 'cards' ? <Flashcards /> : <Quiz />}
+        {mode === 'cards' ? <Flashcards /> : mode === 'quiz' ? <Quiz /> : <PracticeTest />}
       </div>
     </div>
   );
@@ -233,17 +235,46 @@ function Flashcards() {
           </div>
         </div>
       )}
+      <TopicProgress cards={cards} />
     </>
   );
 }
 
-function shuffle<T>(arr: T[]) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+/** How much of each topic has been learned, weakest first. */
+function TopicProgress({ cards }: { cards: Card[] }) {
+  const view = useProjectView()!;
+  const rows = useMemo(() => {
+    const m = new Map<string, { learned: number; total: number }>();
+    for (const c of cards) {
+      const topic = c.conceptId && view.conceptById.get(c.conceptId)?.topicId;
+      if (!topic) continue;
+      const t = m.get(topic) ?? { learned: 0, total: 0 };
+      m.set(topic, { learned: t.learned + (c.state === 2 ? 1 : 0), total: t.total + 1 });
+    }
+    return [...m.entries()].sort((x, y) => x[1].learned / x[1].total - y[1].learned / y[1].total);
+  }, [cards, view]);
+  if (rows.length < 2) return null;
+  return (
+    <section className="mt-10">
+      <h2 className="mb-2 text-base font-bold text-ink">Progress by topic</h2>
+      <ul className="divide-y divide-rule border-y border-rule text-sm">
+        {rows.map(([id, t]) => {
+          const topic = view.topicById.get(id);
+          return (
+            <li key={id} className="flex items-center gap-4 py-2">
+              <span className="w-40 truncate text-ink">{topic?.name}</span>
+              <span className="h-2 flex-1 overflow-hidden rounded-full bg-rule">
+                <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${(t.learned / t.total) * 100}%`, background: topicColor(topic?.color ?? 0) }} />
+              </span>
+              <span className="w-28 text-right tabular-nums text-graphite">
+                {t.learned} of {t.total} learned
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
 }
 
 function Quiz() {
@@ -260,11 +291,7 @@ function Quiz() {
     const others = pool.filter((c) => c.id !== target.id && c.topicId !== target.topicId);
     const distractors = [...shuffle(sameTopic), ...shuffle(others)].slice(0, 3);
     const d = target.definitions[0];
-    // Hide the term (and its aliases) in its own definition.
-    let text = d.text;
-    for (const f of [target.label, ...target.aliases].sort((a, b) => b.length - a.length)) {
-      text = text.replace(new RegExp(`\\b${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(s|es)?\\b`, 'gi'), '_____');
-    }
+    const text = blankOut(d.text, target);
     return { target, text, source: d, options: shuffle([target, ...distractors]) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pool, seed]);

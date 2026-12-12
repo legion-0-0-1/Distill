@@ -280,6 +280,12 @@
     text-decoration: underline;
   }
 
+  /* A faded card stays solid, so lines pass behind it instead of showing through. */
+  .map-dim {
+    background: color-mix(in srgb, var(--sheet) 45%, var(--paper));
+    border-color: color-mix(in srgb, var(--rule) 60%, var(--paper));
+  }
+
   /* Mind map: nodes and lines fade in when a branch opens. */
   .react-flow__node {
     animation: d-fade 260ms ease-out both;

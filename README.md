@@ -1,6 +1,7 @@
 # Distill
 
-Turn textbooks and notes (PDF) into one connected mind map, a cited glossary, key points and flashcards.
+Turn textbooks and notes (PDF) into one connected mind map, a cited glossary, exact search, key points,
+flashcards, practice tests and a printable revision sheet.
 Everything runs in the browser with plain code: no AI model, no server, nothing uploaded.
 
 ## Run it
@@ -44,8 +45,10 @@ Optional Google Sheets sync: copy `.env.example` to `.env`, add a Google OAuth c
 | Scanned pages | `src/engine/extract/ocr.ts` | Tesseract.js, only when switched on |
 | Language | `src/engine/nlp/` | sentence splitting, lemmas, definition patterns, abbreviations, key terms, relation cues, TextRank |
 | Knowledge base | `src/engine/analyze.ts` | merges concepts across PDFs, links them, PageRank importance, Louvain topics, flashcards |
-| Views | `src/app/` | React: mind map (React Flow), network (canvas), glossary, key points, study (FSRS), sources |
+| Search and facts | `src/engine/corpus.ts`, `lookup.ts` | exact phrase search over the full text; formulas, numbers, dates and lists |
+| Practice tests | `src/engine/practice.ts` | questions from definitions and links; false statements only ever reverse a stated link |
+| Views | `src/app/` | React: mind map (React Flow), network (canvas), diagrams, glossary, key points, study (FSRS), sources, search |
 | Storage | `src/storage/db.ts` | IndexedDB in the browser |
-| Exports | `src/export/` | .distill, standalone HTML map, PNG/SVG, OPML, Markdown, Obsidian, Anki, XLSX/CSV, JSONL, triples, Google Sheets |
+| Exports | `src/export/` | .distill, standalone HTML map, revision sheet, PNG/SVG, OPML, Markdown, Obsidian, Anki, XLSX/CSV, JSONL, triples, Google Sheets |
 
 The analysis runs in a Web Worker (`src/engine/worker.ts`) so the page stays responsive.

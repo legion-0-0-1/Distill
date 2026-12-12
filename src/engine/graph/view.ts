@@ -227,8 +227,8 @@ export function nodeSize(n: MindNode, showDefinitions: boolean) {
 
 /** Balanced left/right mind-map layout with variable node heights. */
 export function layoutMindTree(tree: MindTree, collapsed: Set<string>, showDefinitions: boolean): PlacedNode[] {
-  const V_GAP = 14;
-  const H_GAP = 72;
+  const V_GAP = 22; // room for a relation tag on top of each card
+  const H_GAP = 112; // fold button, spine, and the branch label
   const placed: PlacedNode[] = [];
   const kids = (n: MindNode) => (collapsed.has(n.id) ? [] : n.children);
 
@@ -285,7 +285,7 @@ export function layoutMindTree(tree: MindTree, collapsed: Set<string>, showDefin
   const stack = (list: MindNode[], side: 1 | -1) => {
     const total = list.reduce((s, t) => s + subtreeH(t), 0) + T_GAP * Math.max(0, list.length - 1);
     let top = -total / 2;
-    const edge = side === 1 ? rootSize.w / 2 + H_GAP * 1.6 : -rootSize.w / 2 - H_GAP * 1.6;
+    const edge = side === 1 ? rootSize.w / 2 + H_GAP : -rootSize.w / 2 - H_GAP;
     for (const t of list) {
       place(t, 1, side, edge, top, root.id);
       top += subtreeH(t) + T_GAP;

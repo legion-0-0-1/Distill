@@ -1,13 +1,16 @@
 import { Check, ExternalLink, LoaderCircle } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { buildCorpus, extractFacts } from '../../engine/corpus';
 import { writeDistillFile } from '../../export/distillFile';
 import { download, downloadDataUrl, slug } from '../../export/download';
 import { ankiTsv, chunksJsonl, csvZip, markdown, obsidianVault, opml, qaJsonl, triplesCsv } from '../../export/formats';
+import { printHtml, revisionSheetHtml } from '../../export/revisionSheet';
 import { standaloneMapHtml } from '../../export/htmlMap';
 import { exportMapImage } from '../../export/image';
 import { sheetsAvailable, syncToSheets } from '../../export/sheets';
 import { buildTables } from '../../export/tables';
 import { writeXlsx } from '../../export/xlsx';
+import { getExtracted } from '../../storage/db';
 import { useStore } from '../store';
 import { Button, Modal } from './ui';
 
@@ -88,6 +91,13 @@ export function ExportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       </Group>
 
       <Group title="Notes and study">
+        <Row
+          k="sheet"
+          title="Revision sheet (print or PDF)"
+          label="Print"
+          desc="Terms by topic, formulas, dates and main points on a few pages. Choose Save as PDF to keep a copy."
+          action={() => run('sheet', async () => printHtml(revisionSheetHtml(project, extractFacts(buildCorpus(await getExtracted(project.id))))))}
+        />
         <Row k="md" title="Markdown notes (.md)" desc="Topic outline, glossary and key points with page citations." action={() => run('md', () => download(markdown(project), `${base}.md`, 'text/markdown'))} />
         <Row k="obsidian" title="Obsidian vault (.zip)" desc="One note per concept, linked with [[wiki links]], with its figures." action={() => run('obsidian', async () => download(await obsidianVault(project), `${base}-obsidian.zip`, 'application/zip'))} />
         <Row k="anki" title="Anki flashcards (.txt)" desc="Import in Anki with File › Import." action={() => run('anki', () => download(ankiTsv(project), `${base}-anki.txt`, 'text/plain'))} />

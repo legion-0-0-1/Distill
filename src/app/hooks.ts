@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { buildCorpus, extractFacts, type Fact, type TextSentence } from '../engine/corpus';
 import { buildDiagrams } from '../engine/graph/diagrams';
 import type { Figure } from '../engine/types';
-import { getFigure } from '../storage/db';
+import { getExtracted, getFigure } from '../storage/db';
 import { buildMindTree, buildView, type ProjectView } from '../engine/graph/view';
 import { useStore } from './store';
 
@@ -41,6 +42,42 @@ export function useFigures(): Figure[] {
 export function useDiagrams() {
   const view = useProjectView();
   return useMemo(() => (view ? buildDiagrams(view) : []), [view]);
+}
+
+let corpusCache: { key: string; corpus: Promise<TextSentence[]> } | null = null;
+
+/** Every sentence of the project in reading order, respecting the document filter. Null while loading. */
+export function useCorpus(): TextSentence[] | null {
+  const projectId = useStore((s) => s.project?.id);
+  const docs = useStore((s) => s.project?.docs);
+  const docFilter = useStore((s) => s.docFilter);
+  const key = `${projectId}:${(docs ?? []).map((d) => d.id).join()}`;
+  const [loaded, setLoaded] = useState<{ key: string; corpus: TextSentence[] } | null>(null);
+  useEffect(() => {
+    if (!projectId || !docs) return;
+    let live = true;
+    if (corpusCache?.key !== key) {
+      const order = new Map(docs.map((d, i) => [d.id, i]));
+      corpusCache = {
+        key,
+        corpus: getExtracted(projectId).then((all) => buildCorpus(all.filter((d) => order.has(d.docId)).sort((a, b) => order.get(a.docId)! - order.get(b.docId)!))),
+      };
+    }
+    corpusCache.corpus.then((corpus) => live && setLoaded({ key, corpus })).catch(() => live && setLoaded({ key, corpus: [] }));
+    return () => {
+      live = false;
+    };
+  }, [key, projectId, docs]);
+  return useMemo(() => {
+    if (loaded?.key !== key) return null;
+    return docFilter.length ? loaded.corpus.filter((s) => docFilter.includes(s.docId)) : loaded.corpus;
+  }, [loaded, key, docFilter]);
+}
+
+/** Formulas, numbers, dates and lists found in the text. Null while loading. */
+export function useFacts(): Fact[] | null {
+  const corpus = useCorpus();
+  return useMemo(() => corpus && extractFacts(corpus), [corpus]);
 }
 
 const figureUrls = new Map<string, string>();

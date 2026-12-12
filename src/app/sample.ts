@@ -19,6 +19,9 @@ Ribosomes are organelles where proteins are made. Plant cells also contain chlor
 Chloroplasts are organelles that absorb light energy for photosynthesis. The cell wall is made of cellulose and gives plant cells extra support.
 Prokaryotic cells, such as bacteria, have no nucleus. Unlike eukaryotic cells, prokaryotic cells keep their DNA in a single loop in the cytoplasm.
 
+Robert Hooke first described cells in 1665, after looking at thin slices of cork. Most animal cells are between 10 and 30 micrometres across.
+Magnification = image size ÷ actual size.
+
 ## 1.2 Moving substances in and out
 Diffusion is defined as the net movement of particles from an area of higher concentration to an area of lower concentration.
 Diffusion is a passive process, which means it does not require energy from the cell. The steeper the concentration gradient, the faster diffusion happens.
@@ -53,6 +56,7 @@ Lactic acid causes muscle fatigue. The extra oxygen needed to break down lactic 
 ## 2.3 Photosynthesis
 Photosynthesis refers to the process by which green plants and algae make glucose from carbon dioxide and water using light energy.
 Photosynthesis takes place in the chloroplasts. Chlorophyll is a green pigment that absorbs light energy.
+The word equation for photosynthesis is carbon dioxide + water → glucose + oxygen.
 Photosynthesis requires carbon dioxide, water and light energy. Photosynthesis produces glucose and oxygen.
 The rate of photosynthesis depends on light intensity, carbon dioxide concentration and temperature.
 A limiting factor is anything that limits the rate of a reaction when it is in short supply.

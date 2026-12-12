@@ -13,6 +13,7 @@ import { GlossaryView } from './views/GlossaryView';
 import { MapView } from './views/MapView';
 import { NetworkView } from './views/NetworkView';
 import { PointsView } from './views/PointsView';
+import { SearchView } from './views/SearchView';
 import { SourcesView } from './views/SourcesView';
 import { StudyView } from './views/StudyView';
 
@@ -99,6 +100,7 @@ export default function App() {
               {view === 'points' && <PointsView />}
               {view === 'study' && <StudyView />}
               {view === 'sources' && <SourcesView />}
+              {view === 'search' && <SearchView />}
             </main>
             {view !== 'study' && view !== 'sources' && <Inspector />}
           </div>

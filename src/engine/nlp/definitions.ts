@@ -163,7 +163,8 @@ export function findDefinitions(sentence: string, boldLead?: string, isBlockStar
         term: namedByPrefix ?? term,
         text: sentence,
         pattern: 'is a',
-        confidence: namedByPrefix ? 0.9 : 0.55,
+        // A name given with its abbreviation is being introduced, even if only the abbreviation is used afterwards.
+        confidence: namedByPrefix ? 0.9 : /^\p{Lu}[\p{Lu}\d]+s?$/u.test(c[2]?.trim() ?? '') ? 0.8 : 0.55,
         alias: c[2] ? cleanAlias(c[2]) : undefined,
       });
       return hits;

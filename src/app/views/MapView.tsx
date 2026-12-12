@@ -9,7 +9,6 @@ import {
   Position,
   ReactFlow,
   ReactFlowProvider,
-  getBezierPath,
   getNodesBounds,
   getViewportForBounds,
   useReactFlow,
@@ -22,7 +21,8 @@ import '@xyflow/react/dist/style.css';
 import { toPng, toSvg } from 'html-to-image';
 import { BookOpenText, ChevronRight, Expand, Shrink, Star } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { defaultCollapsed, layoutMindTree, type MindNode, type PlacedNode } from '../../engine/graph/view';
+import { conceptLabel, defaultCollapsed, layoutMindTree, type MindNode, type PlacedNode } from '../../engine/graph/view';
+import { bracket, crossPath, mergeTypes, phraseFrom, ports } from '../../engine/graph/route';
 import { RELATION_LABELS, type RelationType } from '../../engine/types';
 import { registerMapExporter } from '../../export/image';
 import { useMindTree, useProjectView } from '../hooks';
@@ -36,11 +36,13 @@ type NodeData = {
   collapsed: boolean;
   showDef: boolean;
   starred: boolean;
+  /** How this concept relates to the selected one, shown on the card. */
+  tag?: { text: string; type: RelationType; more: number };
   onToggle: (id: string) => void;
 };
 type MapNode = Node<NodeData, 'root' | 'topic' | 'concept'>;
-type TreeEdgeData = { color: string; via?: string; dim: boolean };
-type CrossEdgeData = { type: RelationType; dim: boolean; emphasis: boolean };
+type TreeEdgeData = { path: string; labelX: number; labelY: number; color: string; via?: string; dim: boolean };
+type CrossEdgeData = { path: string; type: RelationType; dim: boolean; emphasis: boolean };
 
 const handleCls = '!h-1 !w-1 !min-h-0 !min-w-0 !border-0 !bg-transparent';
 function Handles() {
@@ -75,6 +77,20 @@ function Toggle({ data }: { data: NodeData }) {
   );
 }
 
+/** The relation to the selected concept, sitting on the card's top edge where nothing can cover it. */
+function RelationTag({ tag }: { tag: NodeData['tag'] }) {
+  if (!tag) return null;
+  return (
+    <span
+      className="absolute -top-[9px] left-2.5 z-10 max-w-[calc(100%-20px)] truncate rounded-full border bg-sheet px-2 text-[10.5px] font-semibold leading-4"
+      style={{ color: `var(--rel-${tag.type})`, borderColor: `var(--rel-${tag.type})` }}
+    >
+      {tag.text}
+      {tag.more > 0 && ` +${tag.more}`}
+    </span>
+  );
+}
+
 const RootNode = memo(function RootNode({ data }: NodeProps<MapNode>) {
   const project = useStore((s) => s.project);
   return (
@@ -98,15 +114,16 @@ const TopicNode = memo(function TopicNode({ data }: NodeProps<MapNode>) {
   return (
     <div
       className={cx(
-        'relative flex h-full flex-col overflow-hidden rounded-lg border bg-sheet pl-4 pr-4 transition-opacity',
-        selected ? 'border-ink shadow-pop' : 'border-rule shadow-lift',
-        dim && 'opacity-30',
+        'relative flex h-full flex-col rounded-lg border pl-4 pr-4 transition-colors',
+        dim ? 'map-dim' : 'bg-sheet',
+        selected ? 'border-ink shadow-pop' : dim ? '' : 'border-rule shadow-lift',
       )}
       style={{ width: placed.width, height: placed.height }}
     >
       <Handles />
-      <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: topicColor(n.color) }} />
-      <div className="flex min-h-0 flex-1 flex-col justify-center py-2.5">
+      <span className={cx('absolute inset-y-0 left-0 w-1.5 rounded-l-[7px]', dim && 'opacity-30')} style={{ background: topicColor(n.color) }} />
+      <RelationTag tag={data.tag} />
+      <div className={cx('flex min-h-0 flex-1 flex-col justify-center py-2.5 transition-opacity', dim && 'opacity-30')}>
         <p className="flex items-center gap-1.5 truncate text-[16px] font-bold leading-tight text-ink">
           <span className={cx(selected && 'marker')}>{n.label}</span>
           {data.starred && <Star className="h-3.5 w-3.5 shrink-0 text-graphite" fill="currentColor" />}
@@ -124,14 +141,15 @@ const ConceptNode = memo(function ConceptNode({ data }: NodeProps<MapNode>) {
   return (
     <div
       className={cx(
-        'relative flex h-full flex-col rounded-lg border bg-sheet px-3 transition-opacity',
-        selected ? 'border-ink shadow-pop' : 'border-rule hover:border-rule-strong',
-        dim && 'opacity-30',
+        'relative flex h-full flex-col rounded-lg border px-3 transition-colors',
+        dim ? 'map-dim' : 'bg-sheet',
+        selected ? 'border-ink shadow-pop' : dim ? '' : 'border-rule hover:border-rule-strong',
       )}
       style={{ width: placed.width, height: placed.height }}
     >
       <Handles />
-      <div className="flex min-h-0 flex-1 flex-col justify-center py-2">
+      <RelationTag tag={data.tag} />
+      <div className={cx('flex min-h-0 flex-1 flex-col justify-center py-2 transition-opacity', dim && 'opacity-30')}>
         <p className="flex items-center gap-1.5 text-[13.5px] font-semibold leading-tight text-ink">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: topicColor(n.color) }} />
           <span className={cx('truncate', selected && 'marker')}>{n.label}</span>
@@ -147,16 +165,16 @@ const ConceptNode = memo(function ConceptNode({ data }: NodeProps<MapNode>) {
 const VIA_SHORT: Partial<Record<RelationType, string>> = { is_a: 'type of', part_of: 'part of', causes: 'leads to', needs: 'needs', contrasts: 'unlike' };
 
 function TreeEdge(props: EdgeProps<Edge<TreeEdgeData>>) {
-  const [path, lx, ly] = getBezierPath({ ...props, curvature: 0.35 });
   const d = props.data!;
   return (
     <>
-      <BaseEdge path={path} style={{ stroke: d.color, strokeWidth: 1.6, opacity: d.dim ? 0.15 : 0.55 }} />
+      {/* Solid mixed colours rather than transparency: overlapping spines then stay one even line. */}
+      <BaseEdge path={d.path} style={{ stroke: `color-mix(in srgb, ${d.color} ${d.dim ? 16 : 65}%, var(--paper))`, strokeWidth: 1.6 }} />
       {d.via && !d.dim && (
         <EdgeLabelRenderer>
           <div
-            className="pointer-events-none absolute rounded bg-paper px-1 text-[10px] leading-4 text-graphite"
-            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
+            className="pointer-events-none absolute whitespace-nowrap rounded bg-paper px-1 text-[10.5px] leading-4 text-graphite"
+            style={{ transform: `translate(-50%, -50%) translate(${d.labelX}px, ${d.labelY}px)` }}
           >
             {d.via}
           </div>
@@ -167,26 +185,12 @@ function TreeEdge(props: EdgeProps<Edge<TreeEdgeData>>) {
 }
 
 function CrossEdge(props: EdgeProps<Edge<CrossEdgeData>>) {
-  const [path, lx, ly] = getBezierPath({ ...props, curvature: 0.5 });
   const d = props.data!;
-  const color = `var(--rel-${d.type})`;
   return (
-    <>
-      <BaseEdge
-        path={path}
-        style={{ stroke: color, strokeWidth: d.emphasis ? 2 : 1.3, strokeDasharray: d.type === 'related' ? '2 4' : '6 5', opacity: d.dim ? 0.08 : d.emphasis ? 0.95 : 0.6 }}
-      />
-      {d.emphasis && (
-        <EdgeLabelRenderer>
-          <div
-            className="pointer-events-none absolute rounded-full border bg-sheet px-1.5 text-[10px] font-medium leading-4"
-            style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)`, color, borderColor: color }}
-          >
-            {RELATION_LABELS[d.type].verb}
-          </div>
-        </EdgeLabelRenderer>
-      )}
-    </>
+    <BaseEdge
+      path={d.path}
+      style={{ stroke: `var(--rel-${d.type})`, strokeWidth: d.emphasis ? 1.8 : 1.2, strokeDasharray: d.type === 'related' ? '2 4' : '6 5', opacity: d.dim ? 0.08 : d.emphasis ? 0.9 : 0.45 }}
+    />
   );
 }
 
@@ -279,6 +283,32 @@ function MapCanvas() {
 
   const starred = useMemo(() => new Set(view?.concepts.filter((c) => c.starred).map((c) => c.id)), [view]);
 
+  // One link per pair of cards, with every visible relation between them.
+  const links = useMemo(() => {
+    if (!tree || crossLinks === 'none') return [];
+    const pairs = new Map<string, typeof tree.crossLinks>();
+    for (const l of tree.crossLinks) {
+      if (hiddenRelationTypes.includes(l.type)) continue;
+      if (crossLinks === 'selected' && l.from !== selected && l.to !== selected) continue;
+      const key = [l.from, l.to].sort().join('|');
+      pairs.set(key, [...(pairs.get(key) ?? []), l]);
+    }
+    return [...pairs.values()].map((ls) => mergeTypes(ls));
+  }, [tree, crossLinks, hiddenRelationTypes, selected]);
+
+  const tags = useMemo(() => {
+    const m = new Map<string, NonNullable<NodeData['tag']>>();
+    const sel = selected && view?.conceptById.get(selected);
+    if (!sel) return m;
+    for (const ls of links) {
+      const l = ls[0];
+      if (l.from !== selected && l.to !== selected) continue;
+      const other = l.from === selected ? l.to : l.from;
+      m.set(other, { text: `${phraseFrom(l, other)} ${conceptLabel(sel)}`, type: l.type, more: ls.length - 1 });
+    }
+    return m;
+  }, [links, selected, view]);
+
   const nodes: MapNode[] = useMemo(
     () =>
       placed.map((p) => {
@@ -298,53 +328,65 @@ function MapCanvas() {
             collapsed: collapsed.has(p.node.id),
             showDef: showDefinitions,
             starred: !!cid && starred.has(cid),
+            tag: cid ? tags.get(cid) : undefined,
             onToggle,
           },
         };
       }),
-    [placed, selected, neighbors, collapsed, showDefinitions, starred, onToggle],
+    [placed, selected, neighbors, collapsed, showDefinitions, starred, tags, onToggle],
   );
 
   const edges: Edge[] = useMemo(() => {
-    if (!tree) return [];
-    const out: Edge[] = [];
+    const branches: Edge<TreeEdgeData>[] = [];
     for (const p of placed) {
-      if (!p.parentId) continue;
+      const parent = p.parentId ? placedById.get(p.parentId) : undefined;
+      if (!parent) continue;
       const right = p.side !== -1;
       const n = p.node;
-      const dim = !!neighbors && !(n.conceptId && neighbors.has(n.conceptId));
-      out.push({
+      branches.push({
         id: `t-${p.parentId}-${n.id}`,
-        source: p.parentId,
+        source: parent.node.id,
         target: n.id,
         sourceHandle: right ? 'r-s' : 'l-s',
         targetHandle: right ? 'l-t' : 'r-t',
         type: 'tree',
-        data: { color: n.kind === 'topic' ? 'var(--rule-strong)' : topicColor(n.color), via: n.via && n.via !== 'topic' ? VIA_SHORT[n.via as RelationType] : undefined, dim },
+        data: {
+          ...bracket(parent, p, right ? 1 : -1),
+          color: n.kind === 'topic' ? 'var(--rule-strong)' : topicColor(n.color),
+          via: n.via && n.via !== 'topic' ? VIA_SHORT[n.via as RelationType] : undefined,
+          dim: !!neighbors && !(n.conceptId && neighbors.has(n.conceptId)),
+        },
       });
     }
-    if (crossLinks !== 'none') {
-      for (const l of tree.crossLinks) {
-        if (hiddenRelationTypes.includes(l.type)) continue;
-        const touches = selected && (l.from === selected || l.to === selected);
-        if (crossLinks === 'selected' && !touches) continue;
-        const a = placedById.get(tree.nodeOfConcept.get(l.from)!);
-        const b = placedById.get(tree.nodeOfConcept.get(l.to)!);
-        if (!a || !b) continue;
-        const forward = b.x + b.width / 2 >= a.x + a.width / 2;
-        out.push({
-          id: `x-${l.id}`,
-          source: a.node.id,
-          target: b.node.id,
-          sourceHandle: forward ? 'r-s' : 'l-s',
-          targetHandle: forward ? 'l-t' : 'r-t',
-          type: 'cross',
-          data: { type: l.type, dim: !!selected && !touches, emphasis: !!touches },
-        });
-      }
+    // Faded branches first, so the lit ones are drawn over the spine they share.
+    branches.sort((a, b) => Number(b.data!.dim) - Number(a.data!.dim));
+
+    const cross: Edge<CrossEdgeData>[] = [];
+    const at = (cid: string) => placedById.get(tree?.nodeOfConcept.get(cid) ?? '');
+    const drawn = links
+      .map((ls) => {
+        const l = ls[0];
+        const touches = !!selected && (l.from === selected || l.to === selected);
+        // Draw outwards from the selected concept, so its links can be spread along its edge.
+        const [from, to] = l.to === selected ? [l.to, l.from] : [l.from, l.to];
+        return { l, touches, a: at(from), b: at(to) };
+      })
+      .filter((d): d is typeof d & { a: PlacedNode; b: PlacedNode } => !!d.a && !!d.b);
+    const mine = drawn.filter((d) => d.touches).sort((p, q) => p.b.y - q.b.y);
+    const exits = mine.length ? ports(mine.length, mine[0].a.height) : [];
+    for (const d of drawn) {
+      cross.push({
+        id: `x-${d.l.id}`,
+        source: d.a.node.id,
+        target: d.b.node.id,
+        sourceHandle: 'r-s',
+        targetHandle: 'l-t',
+        type: 'cross',
+        data: { path: crossPath(d.a, d.b, d.a.side === -1 ? -1 : 1, d.touches ? exits[mine.indexOf(d)] : 0), type: d.l.type, dim: !!selected && !d.touches, emphasis: d.touches },
+      });
     }
-    return out;
-  }, [tree, placed, placedById, crossLinks, hiddenRelationTypes, selected, neighbors]);
+    return [...branches, ...cross];
+  }, [tree, placed, placedById, links, selected, neighbors]);
 
   // Image export of the whole map.
   useEffect(() => {

@@ -64,7 +64,7 @@ svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .n{position:absolute;background:var(--sheet);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
 .n:hover{border-color:var(--rule2)}.n.sel{border-color:var(--ink);box-shadow:0 18px 40px -16px rgba(24,38,59,.32)}
 .n.root{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:0 20px}.n.root b{font-size:17px}.n.root small{opacity:.7}
-.n.topic{padding-left:18px;overflow:hidden}.n.topic:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c)}
+.n.topic{padding-left:18px}.n.topic:before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;border-radius:7px 0 0 7px;background:var(--c)}
 .n.topic b{font-size:16px}.lab{font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
 .dot{width:6px;height:6px;border-radius:50%;background:var(--c);flex:none}
 .def{font-family:Literata,"Iowan Old Style",Georgia,serif;font-size:12px;color:var(--graphite);margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.42}
@@ -87,7 +87,7 @@ mark{background:linear-gradient(100deg,transparent .2em,var(--marker) .35em,var(
 <aside id="panel" aria-live="polite"></aside><div id="foot">Made with Distill. Drag to move, scroll to zoom.</div>
 <script>
 const D=${data};
-const W={0:[240,64],1:[280,112],2:[260,96]},WP={1:[280,56],2:[220,40]},VG=14,HG=72;
+const W={0:[240,64],1:[280,112],2:[260,96]},WP={1:[280,56],2:[220,40]},VG=22,HG=112,SP=34;
 const collapsed=new Set(),stage=document.getElementById('stage'),world=document.getElementById('world'),svg=document.getElementById('edges');
 document.querySelector('#bar b').textContent=D.name;document.title=D.name+' · mind map';
 let cam={x:0,y:0,k:1},sel=null,placed=[];
@@ -98,7 +98,7 @@ function layout(){const H=new Map();const sh=n=>{if(H.has(n.i))return H.get(n.i)
 placed=[];const place=(n,side,xe,top,p)=>{const[w,h0]=sz(n),h=sh(n),y=top+h/2-h0/2,x=side>0?xe:xe-w;placed.push({n,x,y,w,h:h0,side,p});const c=kids(n);let cur=top+(h-(c.reduce((s,x)=>s+sh(x),0)+VG*Math.max(0,c.length-1)))/2;const ce=side>0?x+w+HG:x-HG;for(const k of c){place(k,side,ce,cur,{x,y,w,h:h0});cur+=sh(k)+VG}};
 const r=D.tree,[rw,rh]=W[0];placed.push({n:r,x:-rw/2,y:-rh/2,w:rw,h:rh,side:0});if(collapsed.has(r.i))return;
 const R=[],L=[];let a=0,b=0;for(const t of r.ch){const h=sh(t)+VG*3;if(a<=b){R.push(t);a+=h}else{L.push(t);b+=h}}
-const st=(list,side)=>{const tot=list.reduce((s,t)=>s+sh(t),0)+VG*3*Math.max(0,list.length-1);let top=-tot/2;const e=side>0?rw/2+HG*1.6:-rw/2-HG*1.6;for(const t of list){place(t,side,e,top,{x:-rw/2,y:-rh/2,w:rw,h:rh});top+=sh(t)+VG*3}};st(R,1);st(L,-1)}
+const st=(list,side)=>{const tot=list.reduce((s,t)=>s+sh(t),0)+VG*3*Math.max(0,list.length-1);let top=-tot/2;const e=side>0?rw/2+HG:-rw/2-HG;for(const t of list){place(t,side,e,top,{x:-rw/2,y:-rh/2,w:rw,h:rh});top+=sh(t)+VG*3}};st(R,1);st(L,-1)}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const col=t=>t<0?'var(--ink)':'var(--t'+(t%12)+')';
 function render(){layout();world.querySelectorAll('.n,.via').forEach(e=>e.remove());let paths='';
@@ -108,9 +108,9 @@ if(n.k===0)el.innerHTML='<b>'+esc(n.l)+'</b><small>'+Object.keys(D.concepts).len
 else el.innerHTML=(n.k===1?'<b>'+(sel&&n.c===sel?'<mark>'+esc(n.l)+'</mark>':esc(n.l))+'</b>':'<div class="lab"><span class="dot"></span>'+(sel&&n.c===sel?'<mark>'+esc(n.l)+'</mark>':esc(n.l))+'</div>')+(n.d?'<div class="def">'+esc(n.d)+'</div>':'');
 if(n.ch.length){const b=document.createElement('button');b.className='tg';b.textContent=collapsed.has(n.i)?'+'+cnt(n):(p.side<0?'‹':'›');b.style[p.side<0?'left':'right']='-12px';b.onclick=e=>{e.stopPropagation();collapsed.has(n.i)?collapsed.delete(n.i):collapsed.add(n.i);render()};el.appendChild(b)}
 if(n.c)el.onclick=e=>{e.stopPropagation();show(n.c)};world.appendChild(el);
-if(p.p){const q=p.p,s=p.side,x1=s>0?q.x+q.w:q.x,y1=q.y+q.h/2,x2=s>0?p.x:p.x+p.w,y2=p.y+p.h/2,dx=(x2-x1)*.5;
-paths+='<path d="M'+x1+','+y1+' C'+(x1+dx)+','+y1+' '+(x2-dx)+','+y2+' '+x2+','+y2+'" fill="none" stroke="'+(n.k===1?'var(--rule2)':col(n.t))+'" stroke-opacity=".55" stroke-width="1.6"/>';
-if(n.v){const v=document.createElement('div');v.className='via';v.textContent=n.v;v.style.left=(x1+x2)/2+'px';v.style.top=(y1+y2)/2+'px';world.appendChild(v)}}}
+if(p.p){const q=p.p,s=p.side,x1=s>0?q.x+q.w:q.x,y1=q.y+q.h/2,x2=s>0?p.x:p.x+p.w,y2=p.y+p.h/2,m=x1+s*SP,dy=y2-y1,r=Math.min(8,Math.abs(dy)/2),g=Math.sign(dy);
+paths+='<path d="M'+x1+','+y1+(Math.abs(dy)<1?' H'+x2:' H'+(m-s*r)+' Q'+m+','+y1+' '+m+','+(y1+g*r)+' V'+(y2-g*r)+' Q'+m+','+y2+' '+(m+s*r)+','+y2+' H'+x2)+'" fill="none" stroke="'+(n.k===1?'var(--rule2)':'color-mix(in srgb,'+col(n.t)+' 65%,var(--paper))')+'" stroke-width="1.6"/>';
+if(n.v){const v=document.createElement('div');v.className='via';v.textContent=n.v;v.style.left=(m+x2)/2+'px';v.style.top=y2+'px';world.appendChild(v)}}}
 svg.innerHTML=paths;apply()}
 function apply(){world.style.transform='translate('+cam.x+'px,'+cam.y+'px) scale('+cam.k+')'}
 function fit(all){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of placed){a=Math.min(a,p.x);b=Math.min(b,p.y);c=Math.max(c,p.x+p.w);d=Math.max(d,p.y+p.h)}

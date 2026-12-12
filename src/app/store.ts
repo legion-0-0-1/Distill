@@ -5,7 +5,7 @@ import * as store from '../storage/db';
 import { addFilesToProject, reanalyze, runAnalysis, scanFigures, type FileProgress } from './pipeline';
 import { SAMPLE_NAME, sampleDoc } from './sample';
 
-export type ViewName = 'map' | 'network' | 'diagrams' | 'glossary' | 'points' | 'study' | 'sources';
+export type ViewName = 'map' | 'network' | 'diagrams' | 'glossary' | 'points' | 'study' | 'sources' | 'search';
 
 export interface SourceRef {
   docId: string;
@@ -45,6 +45,8 @@ interface State {
   figure: string | null;
   /** A generated diagram to scroll to when the diagrams view opens. */
   diagramFocus: string | null;
+  /** What the search page is showing. */
+  query: string;
 
   init: () => Promise<void>;
   newProject: (name?: string) => Promise<Project>;
@@ -58,6 +60,9 @@ interface State {
   importProject: (project: Project, files?: { docId: string; name: string; data: Blob }[]) => Promise<void>;
 
   setView: (v: ViewName) => void;
+  /** Opens the search page with everything about a term or phrase. */
+  openSearch: (query: string) => void;
+  setQuery: (query: string) => void;
   select: (conceptId: string | null) => void;
   setDocFilter: (ids: string[]) => void;
   openSource: (s: SourceRef | null) => void;
@@ -80,6 +85,8 @@ interface State {
   hideRelation: (id: string) => void;
   addRelation: (from: string, to: string, type: RelationType) => void;
   updateCard: (card: Card) => void;
+  /** Brings the flashcards of these concepts forward to now. Returns how many. */
+  dueNow: (conceptIds: string[]) => number;
   setSync: (sync: Project['sync']) => void;
 }
 
@@ -146,6 +153,7 @@ export const useStore = create<State>((set, get) => {
     paletteOpen: false,
     figure: null,
     diagramFocus: null,
+    query: '',
 
     async init() {
       try {
@@ -186,7 +194,7 @@ export const useStore = create<State>((set, get) => {
       const p = await store.loadProject(id);
       if (!p) return;
       localStorage.setItem(LAST_KEY, id);
-      set({ project: p, selected: null, docFilter: [], source: null });
+      set({ project: p, selected: null, docFilter: [], source: null, query: '', view: get().view === 'search' ? 'map' : get().view });
     },
 
     closeProject() {
@@ -287,6 +295,8 @@ export const useStore = create<State>((set, get) => {
     },
 
     setView: (view) => set({ view }),
+    openSearch: (query) => set({ view: 'search', query, selected: null, paletteOpen: false }),
+    setQuery: (query) => set({ query }),
     openFigure: (figure) => set({ figure }),
     showDiagram: (diagramFocus) => set({ view: 'diagrams', diagramFocus }),
     clearDiagramFocus: () => set({ diagramFocus: null }),
@@ -363,6 +373,17 @@ export const useStore = create<State>((set, get) => {
     },
     updateCard(card) {
       editProject((p) => ({ ...p, cards: p.cards.map((c) => (c.id === card.id ? card : c)) }));
+    },
+    dueNow(conceptIds) {
+      const ids = new Set(conceptIds);
+      const now = new Date().toISOString();
+      const hits = get().project?.cards.filter((c) => c.conceptId && ids.has(c.conceptId)).length ?? 0;
+      editProject((p) => {
+        // Unseen cards have no due date to bring forward, so they move to the front of the queue instead.
+        const mine = p.cards.filter((c) => c.conceptId && ids.has(c.conceptId)).map((c) => ({ ...c, due: now }));
+        return { ...p, cards: [...mine, ...p.cards.filter((c) => !c.conceptId || !ids.has(c.conceptId))] };
+      });
+      return hits;
     },
     setSync(sync) {
       editProject((p) => ({ ...p, sync }));

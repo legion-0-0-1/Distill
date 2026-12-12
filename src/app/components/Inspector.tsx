@@ -1,4 +1,4 @@
-import { Check, EyeOff, Pencil, Plus, Star, X } from 'lucide-react';
+import { Check, EyeOff, Pencil, Plus, Search, Star, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { conceptLabel } from '../../engine/graph/view';
 import { RELATION_LABELS, type Relation, type RelationType } from '../../engine/types';
@@ -9,7 +9,7 @@ import { useStore } from '../store';
 import { Cite } from './Cite';
 import { Button, cx, IconButton, topicColor } from './ui';
 
-const ORDER: RelationType[] = ['is_a', 'part_of', 'causes', 'needs', 'contrasts', 'uses', 'related'];
+export const ORDER: RelationType[] = ['is_a', 'part_of', 'causes', 'needs', 'contrasts', 'uses', 'related'];
 
 export function Inspector() {
   const selected = useStore((s) => s.selected);
@@ -33,7 +33,7 @@ function InspectorBody({ conceptId, onClose }: { conceptId: string; onClose: () 
   const view = useProjectView()!;
   const c = view.conceptById.get(conceptId)!;
   const topic = view.topicById.get(c.topicId);
-  const { renameConcept, toggleStar, hideConcept, hideRelation, select, addRelation } = useStore();
+  const { renameConcept, toggleStar, hideConcept, hideRelation, select, addRelation, openSearch } = useStore();
   const docName = useDocName();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(conceptLabel(c));
@@ -109,6 +109,12 @@ function InspectorBody({ conceptId, onClose }: { conceptId: string; onClose: () 
           </h2>
         )}
         {c.aliases.length > 0 && <p className="mt-1 text-sm text-graphite">Also called {c.aliases.join(', ')}</p>}
+        <button
+          onClick={() => openSearch(c.label)}
+          className="mt-2 inline-flex items-center gap-1.5 text-sm text-ink underline decoration-rule-strong underline-offset-[3px] hover:decoration-ink"
+        >
+          <Search className="h-3.5 w-3.5" /> Show everything about this
+        </button>
       </header>
 
       <div className="scroll-thin flex-1 overflow-y-auto px-5 py-4">
@@ -263,7 +269,7 @@ function Visuals({ conceptId }: { conceptId: string }) {
   );
 }
 
-function FigureThumb({ id, title, ratio }: { id: string; title: string; ratio: number }) {
+export function FigureThumb({ id, title, ratio }: { id: string; title: string; ratio: number }) {
   const url = useFigureUrl(id);
   const openFigure = useStore((s) => s.openFigure);
   return (

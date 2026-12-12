@@ -29,7 +29,7 @@ export function useOpenProjectFile() {
 }
 
 export function Header() {
-  const { project, view, setView, theme, setTheme, renameProject, setPaletteOpen, closeProject } = useStore();
+  const { project, view, setView, theme, setTheme, renameProject, setPaletteOpen, closeProject, query } = useStore();
   const [exportOpen, setExportOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(project?.name ?? '');
@@ -90,11 +90,17 @@ export function Header() {
       {project && (
         <button
           onClick={() => setPaletteOpen(true)}
-          className="hidden h-8 w-56 shrink-0 items-center lg:flex gap-2 whitespace-nowrap rounded-md border border-rule bg-sheet-2 px-2.5 text-sm text-pencil hover:border-rule-strong"
+          aria-label="Search everything"
+          className={cx(
+            'flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md border px-2 text-sm hover:border-rule-strong lg:w-52 lg:px-2.5',
+            view === 'search' ? 'border-rule-strong bg-sheet text-ink' : 'border-rule bg-sheet-2 text-pencil',
+          )}
         >
-          <Search className="h-4 w-4" />
-          <span className="flex-1 text-left">Find a concept</span>
-          <Kbd>Ctrl K</Kbd>
+          <Search className="h-4 w-4 shrink-0" />
+          <span className="hidden min-w-0 flex-1 truncate text-left lg:block">{view === 'search' && query ? query : 'Search everything'}</span>
+          <span className="hidden lg:block">
+            <Kbd>Ctrl K</Kbd>
+          </span>
         </button>
       )}
       {project && (
